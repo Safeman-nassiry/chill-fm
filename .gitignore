@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Build & release artifacts (attached to GitHub Releases instead of committed)
+dist/
+release/
+
+# Local QA raw captures & temp files
+store-assets/raw-captures/
+docs/qa-results.json
+
+# Environment & secrets
+.env
+.env.*
+*.pem
+*.key
+*.crx
+
+# Logs & OS junk
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/*
+!.vscode/extensions.json
+.idea/
