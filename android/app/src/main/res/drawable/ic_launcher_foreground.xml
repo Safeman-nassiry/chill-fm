@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Sculpted geometric "C" mark centered in the 66dp adaptive icon safe zone (zero radio waves) -->
+    <path android:pathData="M56,33.5 H66 C69.5,33.5 72.3,36.3 72.3,39.7 C72.3,43.1 69.5,45.9 66,45.9 H56.3 C51,45.9 47.4,49.4 47.4,54 C47.4,58.6 51,62.1 56.3,62.1 H66 C69.5,62.1 72.3,64.9 72.3,68.3 C72.3,71.7 69.5,74.5 66,74.5 H56 C43.8,74.5 35.8,66 35.8,54 C35.8,42 43.8,33.5 56,33.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="36"
+                android:startY="34"
+                android:endX="72"
+                android:endY="74"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#141720" />
+                <item android:offset="0.52" android:color="#232838" />
+                <item android:offset="1.0" android:color="#0E1017" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Minimal geometric dot accent -->
+    <path
+        android:fillColor="#23293A"
+        android:pathData="M67.2,54 m-4.6,0 a4.6,4.6 0 1,0 9.2,0 a4.6,4.6 0 1,0 -9.2,0" />
+</vector>

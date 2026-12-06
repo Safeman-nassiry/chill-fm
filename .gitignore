@@ -5,6 +5,10 @@ node_modules/
 dist/
 release/
 desktop/src-tauri/target/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
 
 # Local QA raw captures & temp files
 store-assets/raw-captures/

@@ -65,6 +65,14 @@ Built natively in **Rust + Tauri v2** (`~3.5 MB`), featuring a floating **Top-of
 
 ---
 
+## Android App (Low-Data · Home Widgets)
+
+Native **Kotlin + Jetpack Compose + Media3** Android app with **Data Saver Mode** (AAC+/low-bitrate prioritization, GZIP disk caching, zero station images, tight cellular buffers), **30 FPS Daylight Mist** & 10 extra themes, zero-data procedural ambience, and **2 Home Screen Widgets** (4×1 Capsule & 4×2 Studio Card).
+
+- Download `chill-fm-v1.1.0-android.apk` directly from [Releases](https://github.com/Safeman-nassiry/chill-fm/releases).
+
+---
+
 ## Install Locally (Chrome)
 
 1. Download `chill-fm-v1.1.0-chrome-web-store.zip` from [Releases](https://github.com/Safeman-nassiry/chill-fm/releases) and unzip it — or build from source:

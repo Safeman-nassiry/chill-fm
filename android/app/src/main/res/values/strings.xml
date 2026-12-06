@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Chill FM</string>
+    <string name="widget_capsule_name">Chill FM Capsule (4×1)</string>
+    <string name="widget_card_name">Chill FM Studio Card (4×2)</string>
+</resources>
