@@ -150,6 +150,68 @@ async function main() {
     await renderSvgToPng(cdp, masterSvg, 512, 512, path.join(rootDir, 'brand', 'icon-512.png'));
     await renderSvgToPng(cdp, masterSvg, 512, 512, path.join(rootDir, 'public', 'icons', 'icon-512.png'));
 
+    // Sync Tauri desktop icons (Windows .ico, macOS .icns, Linux/Tray PNGs)
+    const desktopIconsDir = path.join(rootDir, 'desktop', 'src-tauri', 'icons');
+    if (fs.existsSync(desktopIconsDir)) {
+      const png32Path = path.join(desktopIconsDir, '32x32.png');
+      const png128Path = path.join(desktopIconsDir, '128x128.png');
+      const png256Path = path.join(desktopIconsDir, '128x128@2x.png');
+      const png512Path = path.join(desktopIconsDir, 'icon.png');
+      await renderSvgToPng(cdp, toolbarSvg, 32, 32, png32Path);
+      await renderSvgToPng(cdp, masterSvg, 128, 128, png128Path);
+      await renderSvgToPng(cdp, masterSvg, 256, 256, png256Path);
+      await renderSvgToPng(cdp, masterSvg, 512, 512, png512Path);
+
+      // Build valid multi-resolution PNG-in-ICO (32, 128, 256)
+      const icoFrames = [
+        { size: 32, data: fs.readFileSync(png32Path) },
+        { size: 128, data: fs.readFileSync(png128Path) },
+        { size: 0, data: fs.readFileSync(png256Path) }, // 0 == 256px per ICO spec
+      ];
+      const icoHeader = Buffer.alloc(6);
+      icoHeader.writeUInt16LE(0, 0);
+      icoHeader.writeUInt16LE(1, 2);
+      icoHeader.writeUInt16LE(icoFrames.length, 4);
+      let dataOffset = 6 + icoFrames.length * 16;
+      const icoEntries = [];
+      for (const frame of icoFrames) {
+        const entry = Buffer.alloc(16);
+        entry.writeUInt8(frame.size, 0);
+        entry.writeUInt8(frame.size, 1);
+        entry.writeUInt8(0, 2);
+        entry.writeUInt8(0, 3);
+        entry.writeUInt16LE(1, 4);
+        entry.writeUInt16LE(32, 6);
+        entry.writeUInt32LE(frame.data.length, 8);
+        entry.writeUInt32LE(dataOffset, 12);
+        dataOffset += frame.data.length;
+        icoEntries.push(entry);
+      }
+      fs.writeFileSync(
+        path.join(desktopIconsDir, 'icon.ico'),
+        Buffer.concat([icoHeader, ...icoEntries, ...icoFrames.map((f) => f.data)])
+      );
+      console.log('Generated desktop/src-tauri/icons/icon.ico');
+
+      // Build valid Apple ICNS container (ic07=128, ic08=256, ic09=512)
+      const icnsChunks = [
+        { type: 'ic07', data: fs.readFileSync(png128Path) },
+        { type: 'ic08', data: fs.readFileSync(png256Path) },
+        { type: 'ic09', data: fs.readFileSync(png512Path) },
+      ].map(({ type, data }) => {
+        const chunkHead = Buffer.alloc(8);
+        chunkHead.write(type, 0, 4, 'ascii');
+        chunkHead.writeUInt32BE(8 + data.length, 4);
+        return Buffer.concat([chunkHead, data]);
+      });
+      const totalIcnsLen = 8 + icnsChunks.reduce((sum, b) => sum + b.length, 0);
+      const icnsHead = Buffer.alloc(8);
+      icnsHead.write('icns', 0, 4, 'ascii');
+      icnsHead.writeUInt32BE(totalIcnsLen, 4);
+      fs.writeFileSync(path.join(desktopIconsDir, 'icon.icns'), Buffer.concat([icnsHead, ...icnsChunks]));
+      console.log('Generated desktop/src-tauri/icons/icon.icns');
+    }
+
     // Remove stale icon-preview.png if present
     const oldPreview = path.join(rootDir, 'public', 'icons', 'icon-preview.png');
     if (fs.existsSync(oldPreview)) fs.unlinkSync(oldPreview);

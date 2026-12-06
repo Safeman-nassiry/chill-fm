@@ -29,7 +29,7 @@ export const STORAGE_KEYS = {
   COUNTRY: 'chill_fm_country',
   VOLUME: 'chill_fm_volume',
   MUTED: 'chill_fm_muted',
-  THEME_PREFS: 'chill_fm_theme_prefs_v4',
+  THEME_PREFS: 'chill_fm_theme_prefs_v5',
   USER_PREFS: 'chill_fm_user_prefs_v1',
   LANGUAGE: 'chill_fm_language',
   UI_SOUNDS: 'chill_fm_ui_sounds_v1',

@@ -1,103 +1,110 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
   <defs>
-    <!-- Deep Studio Obsidian backdrop -->
-    <radialGradient id="bgGrad" cx="30%" cy="22%" r="85%">
-      <stop offset="0%" stop-color="#222B40"/>
-      <stop offset="55%" stop-color="#111622"/>
-      <stop offset="100%" stop-color="#090C13"/>
-    </radialGradient>
-    <!-- Subtle warm ambient glow behind wave crest -->
-    <radialGradient id="amberHalo" cx="44%" cy="58%" r="48%">
-      <stop offset="0%" stop-color="#FF7A2F" stop-opacity="0.34"/>
-      <stop offset="55%" stop-color="#FF5E3A" stop-opacity="0.10"/>
-      <stop offset="100%" stop-color="#FF5E3A" stop-opacity="0"/>
-    </radialGradient>
-    <!-- Luminous Signal Amber gradient -->
-    <linearGradient id="signalGrad" x1="28" y1="96" x2="100" y2="28" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FF5432"/>
-      <stop offset="50%" stop-color="#FF7F2A"/>
-      <stop offset="100%" stop-color="#FFC266"/>
+    <!-- Soft Daylight Mist atmospheric squircle base (warm peach-mist to luminous sky-blue & airy lavender) -->
+    <linearGradient id="bgBase" x1="48" y1="40" x2="464" y2="472" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FCE0CD"/>
+      <stop offset="48%" stop-color="#DCE9FF"/>
+      <stop offset="100%" stop-color="#96BBFF"/>
     </linearGradient>
-    <!-- Rim stroke for light & dark toolbar contrast -->
-    <linearGradient id="rimGrad" x1="16" y1="16" x2="112" y2="112" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.28"/>
-      <stop offset="45%" stop-color="#FF9B54" stop-opacity="0.22"/>
-      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.08"/>
+
+    <radialGradient id="bloomWarm" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(120 112) rotate(32) scale(265 240)">
+      <stop offset="0%" stop-color="#FFD0B0" stop-opacity="0.94"/>
+      <stop offset="55%" stop-color="#FCE4D4" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#FCE4D4" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="bloomBlue" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(390 392) rotate(-28) scale(285 265)">
+      <stop offset="0%" stop-color="#76A5FF" stop-opacity="0.92"/>
+      <stop offset="58%" stop-color="#A1C2FF" stop-opacity="0.36"/>
+      <stop offset="100%" stop-color="#A1C2FF" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="bloomLavender" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(382 124) rotate(20) scale(225 200)">
+      <stop offset="0%" stop-color="#CBB8FF" stop-opacity="0.62"/>
+      <stop offset="100%" stop-color="#CBB8FF" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Soft pillowy inner frosted edge (matches the reference sheet's signature cushion rim) -->
+    <radialGradient id="innerVignette" cx="50%" cy="46%" r="58%">
+      <stop offset="72%" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="93%" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.56"/>
+    </radialGradient>
+
+    <!-- Seamless sculpted obsidian-to-slate gradient for the geometric C -->
+    <linearGradient id="cMain" x1="156" y1="138" x2="352" y2="378" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#141720"/>
+      <stop offset="52%" stop-color="#222737"/>
+      <stop offset="100%" stop-color="#0E1017"/>
     </linearGradient>
-    <!-- Subtle drop shadow for 128px store padding -->
-    <filter id="cardShadow" x="6" y="8" width="116" height="118" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#05070C" flood-opacity="0.45"/>
-    </filter>
-    <!-- Core spark glow -->
-    <filter id="coreGlow" x="20" y="50" width="52" height="52" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-      <feGaussianBlur stdDeviation="3.2" result="blur"/>
-      <feMerge>
-        <feMergeNode in="blur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
+
+    <!-- Subtle top-arm tonal facet (modern folded geometric depth without any gap) -->
+    <linearGradient id="cFacet" x1="150" y1="136" x2="360" y2="236" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4A5572" stop-opacity="0.32"/>
+      <stop offset="55%" stop-color="#2B3246" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#12151E" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Sculpted minimal circle accent -->
+    <linearGradient id="dotFill" x1="306" y1="234" x2="352" y2="282" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3A435C"/>
+      <stop offset="100%" stop-color="#141720"/>
+    </linearGradient>
+
+    <clipPath id="squircleClip">
+      <rect x="36" y="36" width="440" height="440" rx="108"/>
+    </clipPath>
+
+    <filter id="glyphShadow" x="112" y="108" width="292" height="316" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#1E2C4F" flood-opacity="0.22"/>
     </filter>
   </defs>
 
-  <!-- 96x96 centered squircle with 16px Chrome Web Store safe padding -->
-  <g filter="url(#cardShadow)">
-    <rect x="16" y="16" width="96" height="96" rx="24" fill="url(#bgGrad)"/>
-    <rect x="16" y="16" width="96" height="96" rx="24" fill="url(#amberHalo)"/>
-    <rect x="16.75" y="16.75" width="94.5" height="94.5" rx="23.25" stroke="url(#rimGrad)" stroke-width="1.5"/>
+  <!-- Velvety Daylight Mist Squircle -->
+  <g clip-path="url(#squircleClip)">
+    <rect x="36" y="36" width="440" height="440" fill="url(#bgBase)"/>
+    <rect x="36" y="36" width="440" height="440" fill="url(#bloomWarm)"/>
+    <rect x="36" y="36" width="440" height="440" fill="url(#bloomBlue)"/>
+    <rect x="36" y="36" width="440" height="440" fill="url(#bloomLavender)"/>
+    <rect x="36" y="36" width="440" height="440" fill="url(#innerVignette)"/>
   </g>
 
-  <!-- Subtle precision dial ticks evenly spaced outside outer arc -->
-  <g opacity="0.28" stroke="#E2E8F0" stroke-linecap="round">
-    <line x1="27" y1="38" x2="31" y2="41" stroke-width="1.6"/>
-    <line x1="36" y1="26" x2="39" y2="30" stroke-width="1.6"/>
-    <line x1="51" y1="22" x2="52" y2="26.5" stroke-width="1.6"/>
-    <line x1="66" y1="23" x2="65" y2="27.5" stroke-width="1.6"/>
-    <line x1="80" y1="29" x2="77.5" y2="33" stroke-width="1.6"/>
+  <!-- Hairline cushion edge -->
+  <rect x="37.5" y="37.5" width="437" height="437" rx="106.5" stroke="#FFFFFF" stroke-opacity="0.52" stroke-width="3"/>
+
+  <!-- Seamless Sculpted Geometric "C" + Accent Dot (Zero radio waves / zero frequency lines) -->
+  <g filter="url(#glyphShadow)">
+    <path
+      d="M266 136
+         H324
+         C344 136 360 152 360 171
+         C360 190 344 206 324 206
+         H268
+         C238 206 218 226 218 256
+         C218 286 238 306 268 306
+         H324
+         C344 306 360 322 360 341
+         C360 360 344 376 324 376
+         H266
+         C196 376 150 326 150 256
+         C150 186 196 136 266 136
+         Z"
+      fill="url(#cMain)"
+    />
+    <!-- Subtle diagonal architectural facet on top half -->
+    <path
+      d="M266 136
+         H324
+         C344 136 360 152 360 171
+         C360 190 344 206 324 206
+         H268
+         C238 206 218 226 218 256
+         H150
+         C150 186 196 136 266 136
+         Z"
+      fill="url(#cFacet)"
+    />
+    <!-- Crisp geometric dot accent -->
+    <circle cx="330" cy="256" r="26" fill="url(#dotFill)"/>
   </g>
-
-  <!-- Concentric Acoustic Radio Waves radiating from bottom-left focal core (46, 78) -->
-  <!-- Outer wave -->
-  <path
-    d="M 46 34 A 44 44 0 0 1 90 78"
-    stroke="url(#signalGrad)"
-    stroke-width="6.5"
-    stroke-linecap="round"
-    opacity="0.92"
-  />
-  <!-- Middle wave -->
-  <path
-    d="M 46 48 A 30 30 0 0 1 76 78"
-    stroke="url(#signalGrad)"
-    stroke-width="6.5"
-    stroke-linecap="round"
-    opacity="0.72"
-  />
-  <!-- Subtle inner echo arc -->
-  <path
-    d="M 46 61.5 A 16.5 16.5 0 0 1 62.5 78"
-    stroke="#FFD394"
-    stroke-width="4.5"
-    stroke-linecap="round"
-    opacity="0.48"
-  />
-
-  <!-- Precision Tuner Needle cutting diagonally across waves -->
-  <line
-    x1="46"
-    y1="78"
-    x2="77"
-    y2="47"
-    stroke="#FFF7ED"
-    stroke-width="4.2"
-    stroke-linecap="round"
-  />
-
-  <!-- Glowing Focal Core -->
-  <g filter="url(#coreGlow)">
-    <circle cx="46" cy="78" r="8.2" fill="url(#signalGrad)"/>
-    <circle cx="46" cy="78" r="3.4" fill="#FFFDF9"/>
-  </g>
-
-  <!-- Horizon Teal Live Signal Spark -->
-  <circle cx="91" cy="37" r="4.2" fill="#2DD4BF"/>
-  <circle cx="91" cy="37" r="7.5" fill="#2DD4BF" opacity="0.22"/>
 </svg>

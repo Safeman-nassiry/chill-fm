@@ -276,24 +276,24 @@ export const STUDIO_THEMES: Record<StudioThemeId, StudioThemeDefinition> = {
 export const MINIMAL_THEME_IDS: StudioThemeId[] = ['swiss', 'concrete', 'obsidian'];
 
 export const LIVING_THEME_IDS: StudioThemeId[] = [
+  'daylight',
   'crimson',
   'ultraviolet',
   'ocean',
   'emerald',
   'amber',
   'rose',
-  'daylight',
 ];
 
 export const DEFAULT_THEME_PREFS: ThemePreferences = {
-  themeId: 'swiss',
+  themeId: 'daylight',
   customAccent: null,
   grainEnabled: false,
   glassEnabled: false,
 };
 
 export function applyStudioTheme(prefs: ThemePreferences): void {
-  const theme = STUDIO_THEMES[prefs.themeId] ?? STUDIO_THEMES.swiss;
+  const theme = STUDIO_THEMES[prefs.themeId] ?? STUDIO_THEMES.daylight;
 
   const root = document.documentElement;
   root.dataset.theme = theme.mode;

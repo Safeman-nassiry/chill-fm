@@ -47,11 +47,7 @@ jobs:
       - name: Install and build desktop frontend
         working-directory: desktop
         run: |
-          if [ -f package-lock.json ]; then
-            npm ci
-          else
-            npm install
-          fi
+          npm ci
           npm run build
 
       - name: Setup Rust stable toolchain
@@ -127,12 +123,7 @@ jobs:
 
       - name: Install frontend dependencies
         working-directory: desktop
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci
-          else
-            npm install
-          fi
+        run: npm ci
 
       - name: Build and bundle Chill FM Desktop
         uses: tauri-apps/tauri-action@v0
