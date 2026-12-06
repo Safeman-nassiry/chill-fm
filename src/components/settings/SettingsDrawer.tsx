@@ -8,32 +8,22 @@ import {
   ChevronLeft,
   Palette,
   Languages,
-  SlidersHorizontal,
-  Compass,
-  LifeBuoy,
+  Volume2,
+  Link2,
   HeartHandshake,
-  Info,
   Check,
 } from 'lucide-react';
 import { useI18n, LANGUAGES } from '@/i18n/I18nProvider';
 import { useThemeContext } from '@/components/theme/ThemeProvider';
-import { usePlayer } from '@/hooks/usePlayer';
 import { STUDIO_THEMES } from '@/constants/themes';
 import { APP_VERSION } from '@/constants';
+import { LivingBackdrop } from '@/components/theme/LivingBackdrop';
 import { AppearanceSubPage } from './AppearanceSubPage';
 import { AudioSubPage } from './AudioSubPage';
 import { DiscoverySubPage } from './DiscoverySubPage';
-import { SupportSubPage, DonateSubPage, AboutSubPage } from './SupportDonateAboutPages';
+import { SupportAndAboutSubPage } from './SupportDonateAboutPages';
 
-export type SettingsRoute =
-  | 'hub'
-  | 'appearance'
-  | 'language'
-  | 'audio'
-  | 'discovery'
-  | 'support'
-  | 'donate'
-  | 'about';
+export type SettingsRoute = 'hub' | 'appearance' | 'language' | 'audio' | 'discovery' | 'support';
 
 interface SettingsDrawerProps {
   isOpen: boolean;
@@ -52,195 +42,125 @@ export function SettingsDrawer({
 }: SettingsDrawerProps) {
   const { t, lang, setLang, dir } = useI18n();
   const { prefs } = useThemeContext();
-  const { ambientType, customStations } = usePlayer();
   const [route, setRoute] = useState<SettingsRoute>(initialRoute);
 
   useEffect(() => {
     if (isOpen) setRoute(initialRoute);
   }, [isOpen, initialRoute]);
 
-  const currentTheme = STUDIO_THEMES[prefs.themeId] ?? STUDIO_THEMES.nocturne;
+  const currentTheme = STUDIO_THEMES[prefs.themeId] ?? STUDIO_THEMES.swiss;
   const currentLangLabel = LANGUAGES.find((l) => l.code === lang)?.label ?? 'English';
   const BackIcon = dir === 'rtl' ? ArrowRight : ArrowLeft;
   const ForwardChevron = dir === 'rtl' ? ChevronLeft : ChevronRight;
 
-  const sections: {
+  const rows: {
     id: Exclude<SettingsRoute, 'hub'>;
     title: string;
-    desc: string;
+    value?: string;
     icon: typeof Palette;
-    badge?: string;
-    tint: string;
   }[] = [
-    {
-      id: 'appearance',
-      title: t('secAppearance'),
-      desc: t('secAppearanceDesc'),
-      icon: Palette,
-      badge: currentTheme.name,
-      tint: 'var(--chill-accent)',
-    },
-    {
-      id: 'language',
-      title: t('secLanguage'),
-      desc: t('secLanguageDesc'),
-      icon: Languages,
-      badge: currentLangLabel,
-      tint: 'var(--chill-live)',
-    },
-    {
-      id: 'audio',
-      title: t('secAudio'),
-      desc: t('secAudioDesc'),
-      icon: SlidersHorizontal,
-      badge: ambientType !== 'off' ? t(`ambient${ambientType[0].toUpperCase()}${ambientType.slice(1)}`) : undefined,
-      tint: 'var(--chill-accent)',
-    },
-    {
-      id: 'discovery',
-      title: t('secDiscovery'),
-      desc: t('secDiscoveryDesc'),
-      icon: Compass,
-      badge: customStations.length > 0 ? `${customStations.length}` : selectedCountry ?? undefined,
-      tint: 'var(--chill-live)',
-    },
-    {
-      id: 'support',
-      title: t('secSupport'),
-      desc: t('secSupportDesc'),
-      icon: LifeBuoy,
-      tint: 'var(--chill-text-muted)',
-    },
-    {
-      id: 'donate',
-      title: t('secDonate'),
-      desc: t('secDonateDesc'),
-      icon: HeartHandshake,
-      tint: 'var(--chill-danger)',
-    },
-    {
-      id: 'about',
-      title: t('secAbout'),
-      desc: t('secAboutDesc'),
-      icon: Info,
-      badge: `v${APP_VERSION}`,
-      tint: 'var(--chill-text-muted)',
-    },
+    { id: 'appearance', title: t('secAppearance'), value: currentTheme.name, icon: Palette },
+    { id: 'language', title: t('secLanguage'), value: currentLangLabel, icon: Languages },
+    { id: 'audio', title: t('secAudio'), icon: Volume2 },
+    { id: 'discovery', title: t('customStreams'), icon: Link2 },
+    { id: 'support', title: t('secAbout'), value: `v${APP_VERSION}`, icon: HeartHandshake },
   ];
 
   const pageTitle =
-    route === 'hub' ? t('settings') : sections.find((s) => s.id === route)?.title ?? t('settings');
+    route === 'hub' ? t('settings') : rows.find((r) => r.id === route)?.title ?? t('settings');
 
   return (
     <AnimatePresence>
       {isOpen && (
         <motion.div
-          initial={{ opacity: 0, y: 12 }}
+          initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 12 }}
-          transition={{ duration: 0.18, ease: 'easeOut' }}
+          exit={{ opacity: 0, y: 8 }}
+          transition={{ duration: 0.16 }}
           role="dialog"
           aria-modal="true"
           aria-label={pageTitle}
-          className="studio-canvas studio-grain fixed inset-0 z-50 flex flex-col overflow-hidden"
+          className="fixed inset-0 z-50 flex flex-col overflow-hidden"
+          style={{ backgroundColor: 'var(--chill-bg)' }}
         >
-          {/* Hierarchical Header */}
+          <LivingBackdrop themeId={prefs.themeId} />
+          {/* Minimal Header */}
           <header
-            className="relative z-10 flex items-center justify-between px-4 py-3 border-b shrink-0"
-            style={{ borderColor: 'var(--chill-border)' }}
+            className="relative z-10 flex h-[52px] shrink-0 items-center justify-between border-b px-6"
+            style={{ borderColor: 'var(--chill-hairline)' }}
           >
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex items-center gap-3 min-w-0">
               {route !== 'hub' && (
                 <button
                   type="button"
                   onClick={() => setRoute('hub')}
                   aria-label={t('back')}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors hover:bg-[var(--chill-surface-hover)]"
-                  style={{
-                    backgroundColor: 'var(--chill-surface)',
-                    borderColor: 'var(--chill-border)',
-                    color: 'var(--chill-text)',
-                  }}
+                  className="p-0.5 transition-opacity hover:opacity-55"
+                  style={{ color: 'var(--chill-text)' }}
                 >
-                  <BackIcon className="h-4 w-4" />
+                  <BackIcon className="h-[19px] w-[19px]" strokeWidth={1.7} />
                 </button>
               )}
-              <div className="min-w-0">
-                <h2 className="truncate text-[15px] font-extrabold tracking-tight" style={{ color: 'var(--chill-text)' }}>
-                  {pageTitle}
-                </h2>
-                {route === 'hub' && (
-                  <p className="text-[11px] truncate" style={{ color: 'var(--chill-text-muted)' }}>
-                    {t('settingsSubtitle')}
-                  </p>
-                )}
-              </div>
+              <h2 className="truncate text-[15px] font-semibold" style={{ color: 'var(--chill-text)' }}>
+                {pageTitle}
+              </h2>
             </div>
 
             <button
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="glass-panel flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-[var(--chill-surface-hover)]"
-              style={{ color: 'var(--chill-text-muted)' }}
+              className="p-1 transition-opacity hover:opacity-55"
+              style={{ color: 'var(--chill-text)' }}
             >
-              <X className="h-4 w-4" />
+              <X className="h-[19px] w-[19px]" strokeWidth={1.65} />
             </button>
           </header>
 
-          {/* Animated Sub-Page Viewport */}
-          <div className="relative z-10 flex-1 overflow-y-auto px-4 py-3">
+          {/* Clean Sub-Page Body */}
+          <div className="relative z-10 flex-1 overflow-y-auto px-6 pb-6 pt-2">
             <AnimatePresence mode="wait">
               <motion.div
                 key={route}
-                initial={{ opacity: 0, x: route === 'hub' ? -10 : 12 }}
+                initial={{ opacity: 0, x: route === 'hub' ? -8 : 8 }}
                 animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: route === 'hub' ? 10 : -12 }}
-                transition={{ duration: 0.16 }}
+                exit={{ opacity: 0, x: route === 'hub' ? 8 : -8 }}
+                transition={{ duration: 0.14 }}
               >
                 {route === 'hub' && (
-                  <div className="space-y-2">
-                    {sections.map((item) => {
-                      const Icon = item.icon;
+                  <div>
+                    {rows.map((row) => {
+                      const Icon = row.icon;
                       return (
                         <button
-                          key={item.id}
+                          key={row.id}
                           type="button"
-                          onClick={() => setRoute(item.id)}
-                          className="glass-panel group flex w-full items-center gap-3 rounded-2xl p-3 text-left transition-all hover:bg-[var(--chill-surface-hover)] active:scale-[0.99]"
+                          onClick={() => setRoute(row.id)}
+                          className="flex w-full items-center justify-between gap-3 border-b py-4 text-left transition-opacity hover:opacity-60"
+                          style={{ borderColor: 'var(--chill-hairline)' }}
                         >
-                          <div
-                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-                            style={{
-                              backgroundColor: 'var(--chill-surface-soft)',
-                              color: item.tint,
-                            }}
-                          >
-                            <Icon className="h-[18px] w-[18px]" />
-                          </div>
-
-                          <div className="min-w-0 flex-1">
-                            <div className="text-[13px] font-bold leading-snug" style={{ color: 'var(--chill-text)' }}>
-                              {item.title}
-                            </div>
-                            <div className="truncate text-[11px]" style={{ color: 'var(--chill-text-muted)' }}>
-                              {item.desc}
-                            </div>
+                          <div className="flex items-center gap-3.5 min-w-0">
+                            <Icon
+                              className="h-[19px] w-[19px] shrink-0"
+                              strokeWidth={1.6}
+                              style={{ color: 'var(--chill-text)' }}
+                            />
+                            <span className="truncate text-[14px] font-medium" style={{ color: 'var(--chill-text)' }}>
+                              {row.title}
+                            </span>
                           </div>
 
                           <div className="flex items-center gap-1.5 shrink-0">
-                            {item.badge && (
-                              <span
-                                className="max-w-[92px] truncate rounded-full px-2 py-0.5 text-[10px] font-semibold"
-                                style={{
-                                  backgroundColor: 'var(--chill-surface-soft)',
-                                  color: 'var(--chill-text-muted)',
-                                }}
-                              >
-                                {item.badge}
+                            {row.value && (
+                              <span className="text-[12px]" style={{ color: 'var(--chill-text-muted)' }}>
+                                {row.value}
                               </span>
                             )}
-                            <ForwardChevron className="h-4 w-4 opacity-60 group-hover:opacity-100" style={{ color: 'var(--chill-text-muted)' }} />
+                            <ForwardChevron
+                              className="h-4 w-4"
+                              strokeWidth={1.6}
+                              style={{ color: 'var(--chill-text-subtle)' }}
+                            />
                           </div>
                         </button>
                       );
@@ -251,7 +171,7 @@ export function SettingsDrawer({
                 {route === 'appearance' && <AppearanceSubPage />}
 
                 {route === 'language' && (
-                  <div className="space-y-2">
+                  <div>
                     {LANGUAGES.map((l) => {
                       const active = lang === l.code;
                       return (
@@ -259,28 +179,19 @@ export function SettingsDrawer({
                           key={l.code}
                           type="button"
                           onClick={() => setLang(l.code)}
-                          className="glass-panel flex w-full items-center justify-between rounded-2xl p-3.5 text-left transition-all hover:bg-[var(--chill-surface-hover)]"
-                          style={{
-                            borderColor: active ? 'var(--chill-accent)' : undefined,
-                            boxShadow: active ? '0 0 0 1px var(--chill-accent)' : undefined,
-                          }}
+                          className="flex w-full items-center justify-between border-b py-4 text-left transition-opacity hover:opacity-65"
+                          style={{ borderColor: 'var(--chill-hairline)' }}
                         >
-                          <div>
-                            <div className="text-sm font-bold" style={{ color: 'var(--chill-text)' }}>
-                              {l.label}
-                            </div>
-                            <div className="text-[11px]" style={{ color: 'var(--chill-text-muted)' }}>
-                              {l.nativeSub}
-                            </div>
-                          </div>
-                          {active && (
-                            <span
-                              className="flex h-6 w-6 items-center justify-center rounded-full"
-                              style={{ backgroundColor: 'var(--chill-accent)', color: 'var(--chill-accent-fg)' }}
-                            >
-                              <Check className="h-3.5 w-3.5" strokeWidth={3} />
-                            </span>
-                          )}
+                          <span
+                            className="text-[14px]"
+                            style={{
+                              color: 'var(--chill-text)',
+                              fontWeight: active ? 600 : 400,
+                            }}
+                          >
+                            {l.label}
+                          </span>
+                          {active && <Check className="h-4 w-4" strokeWidth={2} style={{ color: 'var(--chill-text)' }} />}
                         </button>
                       );
                     })}
@@ -296,9 +207,7 @@ export function SettingsDrawer({
                   />
                 )}
 
-                {route === 'support' && <SupportSubPage />}
-                {route === 'donate' && <DonateSubPage />}
-                {route === 'about' && <AboutSubPage />}
+                {route === 'support' && <SupportAndAboutSubPage />}
               </motion.div>
             </AnimatePresence>
           </div>

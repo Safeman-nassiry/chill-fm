@@ -1,8 +1,8 @@
-import { Waves, Volume2, FastForward, Keyboard, MoonStar } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { usePlayer } from '@/hooks/usePlayer';
 import { useI18n } from '@/i18n/I18nProvider';
 import { AMBIENT_MODES, SLEEP_TIMER_OPTIONS } from '@/constants';
-import { TogglePill } from './AppearanceSubPage';
+import { MinimalSwitch } from './AppearanceSubPage';
 import type { AmbientSoundType } from '@/types';
 
 export function AudioSubPage() {
@@ -18,99 +18,69 @@ export function AudioSubPage() {
     updateUserPrefs,
   } = usePlayer();
 
-  const shortcuts = [
-    { key: 'Space', label: `${t('play')} / ${t('pause')}` },
-    { key: 'Shift + → / ←', label: `${t('nextStation')} / ${t('previousStation')}` },
-    { key: '↑ / ↓', label: 'Volume' },
-    { key: 'M', label: `${t('mute')} / ${t('unmute')}` },
-    { key: 'Ctrl + K', label: t('search') },
-  ];
-
   return (
-    <div className="space-y-4">
-      {/* 3-Mode Focus Soundscape Mixer */}
-      <section className="glass-panel rounded-2xl p-3.5 space-y-3">
-        <div className="flex items-center gap-2">
-          <Waves className="h-4 w-4" style={{ color: 'var(--chill-live)' }} />
-          <div>
-            <div className="text-xs font-bold" style={{ color: 'var(--chill-text)' }}>
-              {t('focusSoundscape')}
-            </div>
-            <div className="text-[10px]" style={{ color: 'var(--chill-text-muted)' }}>
-              {t('focusSoundscapeDesc')}
-            </div>
+    <div className="space-y-6 pt-2">
+      {/* Ambience Soundscape */}
+      <div>
+        <div className="mb-1 text-[11px] font-medium uppercase tracking-wider" style={{ color: 'var(--chill-text-subtle)' }}>
+          {t('ambient')}
+        </div>
+        {AMBIENT_MODES.map((m) => {
+          const active = ambientType === m.id;
+          return (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => setAmbientType(m.id as AmbientSoundType)}
+              className="flex w-full items-center justify-between border-b py-3 text-left text-[14px] transition-opacity hover:opacity-65"
+              style={{
+                borderColor: 'var(--chill-hairline)',
+                color: 'var(--chill-text)',
+                fontWeight: active ? 600 : 400,
+              }}
+            >
+              <span>{t(m.labelKey)}</span>
+              {active && <Check className="h-4 w-4" strokeWidth={2} />}
+            </button>
+          );
+        })}
+
+        {ambientType !== 'off' && (
+          <div className="flex items-center gap-3 pt-3">
+            <span className="text-[12px]" style={{ color: 'var(--chill-text-muted)' }}>
+              {t('ambientVolume')}
+            </span>
+            <input
+              type="range"
+              min={0.05}
+              max={1}
+              step={0.05}
+              value={noiseVolume}
+              onChange={(e) => setNoiseVolume(parseFloat(e.target.value))}
+              aria-label={t('ambientVolume')}
+              className="minimal-range flex-1"
+            />
           </div>
-        </div>
+        )}
+      </div>
 
-        <div className="grid grid-cols-2 gap-1.5">
-          {AMBIENT_MODES.map((m) => {
-            const active = ambientType === m.id;
-            return (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => setAmbientType(m.id as AmbientSoundType)}
-                className="rounded-xl py-2 px-3 text-xs font-semibold transition-all border"
-                style={
-                  active
-                    ? {
-                        backgroundColor: 'var(--chill-accent)',
-                        borderColor: 'var(--chill-accent)',
-                        color: 'var(--chill-accent-fg)',
-                      }
-                    : {
-                        backgroundColor: 'var(--chill-surface-soft)',
-                        borderColor: 'var(--chill-border)',
-                        color: 'var(--chill-text)',
-                      }
-                }
-              >
-                {t(m.labelKey)}
-              </button>
-            );
-          })}
+      {/* Sleep Timer */}
+      <div className="space-y-2.5">
+        <div className="text-[11px] font-medium uppercase tracking-wider" style={{ color: 'var(--chill-text-subtle)' }}>
+          {t('sleepTimer')}
         </div>
-
-        <div className="flex items-center gap-2.5 pt-1">
-          <span className="text-[11px] font-medium shrink-0" style={{ color: 'var(--chill-text-muted)' }}>
-            {t('ambientVolume')}
-          </span>
-          <input
-            type="range"
-            min={0.05}
-            max={1}
-            step={0.05}
-            value={noiseVolume}
-            onChange={(e) => setNoiseVolume(parseFloat(e.target.value))}
-            aria-label={t('ambientVolume')}
-            className="studio-range flex-1"
-          />
-          <span className="w-8 text-right text-[11px] font-semibold tabular-nums" style={{ color: 'var(--chill-text)' }}>
-            {Math.round(noiseVolume * 100)}%
-          </span>
-        </div>
-      </section>
-
-      {/* Sleep Timer Quick Selector */}
-      <section className="glass-panel rounded-2xl p-3.5 space-y-2.5">
-        <div className="flex items-center gap-2">
-          <MoonStar className="h-4 w-4" style={{ color: 'var(--chill-accent)' }} />
-          <span className="text-xs font-bold" style={{ color: 'var(--chill-text)' }}>
-            {t('sleepTimer')}
-          </span>
-        </div>
-        <div className="grid grid-cols-6 gap-1">
+        <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: 'var(--chill-hairline)' }}>
           {SLEEP_TIMER_OPTIONS.map((opt) => {
-            const isOffActive = opt.minutes === null && !sleepTimerEnd;
+            const active = opt.minutes === null && !sleepTimerEnd;
             return (
               <button
                 key={opt.label}
                 type="button"
                 onClick={() => setSleepTimer(opt.minutes)}
-                className="rounded-lg py-1.5 text-[11px] font-semibold transition-colors"
+                className="text-[13px] transition-opacity hover:opacity-60"
                 style={{
-                  backgroundColor: isOffActive ? 'var(--chill-accent)' : 'var(--chill-surface-soft)',
-                  color: isOffActive ? 'var(--chill-accent-fg)' : 'var(--chill-text)',
+                  color: active ? 'var(--chill-text)' : 'var(--chill-text-muted)',
+                  fontWeight: active ? 600 : 400,
                 }}
               >
                 {opt.minutes === null ? t('sleepOff') : opt.label}
@@ -118,71 +88,34 @@ export function AudioSubPage() {
             );
           })}
         </div>
-      </section>
+      </div>
 
-      {/* Playback Behavior Toggles */}
-      <section className="space-y-2">
+      {/* Simple Toggles */}
+      <div>
         <button
           type="button"
           onClick={() => updateUserPrefs({ autoSkipBroken: !userPrefs.autoSkipBroken })}
-          className="glass-panel flex w-full items-center justify-between rounded-2xl p-3 text-left"
+          className="flex w-full items-center justify-between border-b py-3.5 text-left"
+          style={{ borderColor: 'var(--chill-hairline)' }}
         >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <FastForward className="h-4 w-4 shrink-0" style={{ color: 'var(--chill-accent)' }} />
-            <div className="min-w-0">
-              <div className="text-xs font-semibold" style={{ color: 'var(--chill-text)' }}>
-                {t('autoSkipBroken')}
-              </div>
-              <div className="text-[10px]" style={{ color: 'var(--chill-text-muted)' }}>
-                {t('autoSkipBrokenDesc')}
-              </div>
-            </div>
-          </div>
-          <TogglePill on={userPrefs.autoSkipBroken} />
+          <span className="text-[14px] font-medium" style={{ color: 'var(--chill-text)' }}>
+            {t('autoSkipBroken')}
+          </span>
+          <MinimalSwitch on={userPrefs.autoSkipBroken} />
         </button>
 
         <button
           type="button"
           onClick={() => updateUserPrefs({ uiSounds: !userPrefs.uiSounds })}
-          className="glass-panel flex w-full items-center justify-between rounded-2xl p-3 text-left"
+          className="flex w-full items-center justify-between border-b py-3.5 text-left"
+          style={{ borderColor: 'var(--chill-hairline)' }}
         >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Volume2 className="h-4 w-4 shrink-0" style={{ color: 'var(--chill-live)' }} />
-            <div className="min-w-0">
-              <div className="text-xs font-semibold" style={{ color: 'var(--chill-text)' }}>
-                {t('uiSounds')}
-              </div>
-              <div className="text-[10px]" style={{ color: 'var(--chill-text-muted)' }}>
-                {t('uiSoundsDesc')}
-              </div>
-            </div>
-          </div>
-          <TogglePill on={userPrefs.uiSounds} />
-        </button>
-      </section>
-
-      {/* Keyboard Shortcuts */}
-      <section className="glass-panel rounded-2xl p-3.5 space-y-2">
-        <div className="flex items-center gap-2">
-          <Keyboard className="h-4 w-4" style={{ color: 'var(--chill-text-muted)' }} />
-          <span className="text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--chill-text-muted)' }}>
-            {t('shortcuts')}
+          <span className="text-[14px] font-medium" style={{ color: 'var(--chill-text)' }}>
+            {t('uiSounds')}
           </span>
-        </div>
-        <div className="space-y-1.5">
-          {shortcuts.map((s) => (
-            <div key={s.key} className="flex items-center justify-between text-[11px]">
-              <span style={{ color: 'var(--chill-text-muted)' }}>{s.label}</span>
-              <kbd
-                className="rounded-md px-2 py-0.5 font-mono text-[10px] font-semibold"
-                style={{ backgroundColor: 'var(--chill-surface-soft)', color: 'var(--chill-text)' }}
-              >
-                {s.key}
-              </kbd>
-            </div>
-          ))}
-        </div>
-      </section>
+          <MinimalSwitch on={userPrefs.uiSounds} />
+        </button>
+      </div>
     </div>
   );
 }

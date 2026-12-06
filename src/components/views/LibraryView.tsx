@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Heart, Clock, Trash2, Link2 } from 'lucide-react';
+import { Heart, Clock, Link2, Trash2 } from 'lucide-react';
 import { StationRow } from '@/components/radio/StationRow';
 import { EmptyBlock } from '@/components/shared/StateBlocks';
 import { useFavorites } from '@/hooks/useFavorites';
@@ -25,55 +25,46 @@ export function LibraryView({ onExploreClick, onAddCustomClick }: LibraryViewPro
     clearRecent,
   } = usePlayer();
 
+  const tabs: { id: 'favorites' | 'recent' | 'custom'; label: string; count: number }[] = [
+    { id: 'favorites', label: t('favorites'), count: favorites.length },
+    { id: 'recent', label: t('recent'), count: recentStations.length },
+    { id: 'custom', label: t('customStreams'), count: customStations.length },
+  ];
+
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      {/* 3-Segment Glass Switcher */}
-      <div className="px-4 pt-1.5 pb-2 flex items-center justify-between gap-2 shrink-0">
-        <div className="glass-panel grid flex-1 grid-cols-3 rounded-2xl p-1">
-          <button
-            type="button"
-            onClick={() => setSubTab('favorites')}
-            className="inline-flex items-center justify-center gap-1 rounded-xl py-1.5 text-[11px] font-bold transition-all"
-            style={
-              subTab === 'favorites'
-                ? { backgroundColor: 'var(--chill-accent)', color: 'var(--chill-accent-fg)' }
-                : { color: 'var(--chill-text-muted)' }
-            }
-          >
-            <Heart className="h-3 w-3" />
-            <span>{t('favorites')}</span>
-            <span className="tabular-nums opacity-80">({favorites.length})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSubTab('recent')}
-            className="inline-flex items-center justify-center gap-1 rounded-xl py-1.5 text-[11px] font-bold transition-all"
-            style={
-              subTab === 'recent'
-                ? { backgroundColor: 'var(--chill-accent)', color: 'var(--chill-accent-fg)' }
-                : { color: 'var(--chill-text-muted)' }
-            }
-          >
-            <Clock className="h-3 w-3" />
-            <span>{t('recent')}</span>
-            <span className="tabular-nums opacity-80">({recentStations.length})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSubTab('custom')}
-            className="inline-flex items-center justify-center gap-1 rounded-xl py-1.5 text-[11px] font-bold transition-all"
-            style={
-              subTab === 'custom'
-                ? { backgroundColor: 'var(--chill-accent)', color: 'var(--chill-accent-fg)' }
-                : { color: 'var(--chill-text-muted)' }
-            }
-          >
-            <Link2 className="h-3 w-3" />
-            <span>{t('customStreams')}</span>
-            <span className="tabular-nums opacity-80">({customStations.length})</span>
-          </button>
+      {/* Clean Underline Tabs */}
+      <div
+        className="flex items-center justify-between border-b px-6 shrink-0"
+        style={{ borderColor: 'var(--chill-hairline)' }}
+      >
+        <div className="flex items-center gap-6">
+          {tabs.map((tab) => {
+            const active = subTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setSubTab(tab.id)}
+                className="relative py-2.5 text-[13px] transition-colors"
+                style={{
+                  color: active ? 'var(--chill-text)' : 'var(--chill-text-muted)',
+                  fontWeight: active ? 600 : 400,
+                }}
+              >
+                {tab.label}
+                {tab.count > 0 && (
+                  <span className="ml-1 text-[11px] tabular-nums opacity-60">{tab.count}</span>
+                )}
+                {active && (
+                  <span
+                    className="absolute inset-x-0 bottom-0 h-[1.5px]"
+                    style={{ backgroundColor: 'var(--chill-text)' }}
+                  />
+                )}
+              </button>
+            );
+          })}
         </div>
 
         {subTab === 'recent' && recentStations.length > 0 && (
@@ -81,28 +72,26 @@ export function LibraryView({ onExploreClick, onAddCustomClick }: LibraryViewPro
             type="button"
             onClick={clearRecent}
             aria-label={t('clearHistory')}
-            title={t('clearHistory')}
-            className="glass-panel flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors hover:bg-[var(--chill-surface-hover)]"
+            className="p-1 transition-opacity hover:opacity-55"
             style={{ color: 'var(--chill-text-muted)' }}
           >
-            <Trash2 className="h-3.5 w-3.5" />
+            <Trash2 className="h-4 w-4" strokeWidth={1.6} />
           </button>
         )}
       </div>
 
-      {/* Zero-latency local lists */}
-      <div className="flex-1 overflow-y-auto px-4 pb-2">
+      <div className="flex-1 overflow-y-auto px-6">
         {subTab === 'favorites' ? (
           favorites.length === 0 ? (
             <EmptyBlock
-              icon={<Heart className="h-5 w-5" />}
+              icon={<Heart className="h-5 w-5" strokeWidth={1.6} />}
               title={t('noFavoritesYet')}
               description={t('tapHeartToAdd')}
               actionLabel={t('exploreStations')}
               onAction={onExploreClick}
             />
           ) : (
-            <div className="space-y-1">
+            <div>
               {favorites.map((station) => (
                 <StationRow
                   key={station.stationuuid}
@@ -120,14 +109,14 @@ export function LibraryView({ onExploreClick, onAddCustomClick }: LibraryViewPro
         ) : subTab === 'recent' ? (
           recentStations.length === 0 ? (
             <EmptyBlock
-              icon={<Clock className="h-5 w-5" />}
+              icon={<Clock className="h-5 w-5" strokeWidth={1.6} />}
               title={t('noRecentYet')}
               description={t('startListeningDesc')}
               actionLabel={t('exploreStations')}
               onAction={onExploreClick}
             />
           ) : (
-            <div className="space-y-1">
+            <div>
               {recentStations.map((station) => (
                 <StationRow
                   key={station.stationuuid}
@@ -144,14 +133,14 @@ export function LibraryView({ onExploreClick, onAddCustomClick }: LibraryViewPro
           )
         ) : customStations.length === 0 ? (
           <EmptyBlock
-            icon={<Link2 className="h-5 w-5" />}
+            icon={<Link2 className="h-5 w-5" strokeWidth={1.6} />}
             title={t('noCustomYet')}
             description={t('addCustomDesc')}
             actionLabel={t('addCustomTitle')}
             onAction={onAddCustomClick}
           />
         ) : (
-          <div className="space-y-1">
+          <div>
             {customStations.map((station) => (
               <StationRow
                 key={station.stationuuid}

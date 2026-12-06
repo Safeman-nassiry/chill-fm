@@ -92,12 +92,16 @@ export interface SearchFilters {
 }
 
 export type StudioThemeId =
-  | 'nocturne'
-  | 'emerald'
-  | 'ultraviolet'
-  | 'obsidian'
   | 'swiss'
-  | 'concrete';
+  | 'concrete'
+  | 'obsidian'
+  | 'crimson'
+  | 'ultraviolet'
+  | 'ocean'
+  | 'emerald'
+  | 'amber'
+  | 'rose'
+  | 'daylight';
 
 export interface ThemePreferences {
   themeId: StudioThemeId;

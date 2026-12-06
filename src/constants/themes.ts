@@ -1,266 +1,312 @@
 import type { StudioThemeId, ThemePreferences } from '@/types';
 
+export interface AuroraOrb {
+  /** RGB string e.g. '195, 18, 28' */
+  rgb: string;
+  /** Peak opacity 0..1 */
+  alpha: number;
+  /** Base position as 0..1 of canvas width/height */
+  x: number;
+  y: number;
+  /** Radius relative to max(width, height) */
+  radius: number;
+  /** Drift amplitude as fraction of width/height */
+  ampX: number;
+  ampY: number;
+  /** Angular frequency in radians/sec (smooth visible ~6-9s cycle at 30 FPS) */
+  speedX: number;
+  speedY: number;
+  phase: number;
+}
+
 export interface StudioThemeDefinition {
   id: StudioThemeId;
   name: string;
-  tagline: string;
-  mode: 'dark' | 'light';
-  /** Full canvas atmospheric backdrop gradient */
-  backdrop: string;
-  /** Preview swatch gradient for theme gallery */
-  previewBg: string;
+  category: 'minimal' | 'living';
+  mode: 'light' | 'dark';
   bg: string;
-  surface: string;
-  surfaceSolid: string;
-  surfaceHover: string;
-  surfaceSoft: string;
-  dockBg: string;
-  border: string;
-  borderStrong: string;
+  bgSubtle: string;
+  hairline: string;
   text: string;
   textMuted: string;
   textSubtle: string;
-  defaultAccent: string;
+  accent: string;
   accentFg: string;
   live: string;
-  liveSoft: string;
-  danger: string;
-  dangerSoft: string;
-  needle: string;
-}
-
-export const STUDIO_THEMES: Record<StudioThemeId, StudioThemeDefinition> = {
-  nocturne: {
-    id: 'nocturne',
-    name: 'Nocturne Slate',
-    tagline: 'Deep midnight ocean mist & frosted glass',
-    mode: 'dark',
-    backdrop:
-      'radial-gradient(ellipse 115% 75% at 15% 18%, rgba(46, 110, 165, 0.42) 0%, rgba(16, 40, 68, 0.30) 42%, transparent 74%), radial-gradient(ellipse 90% 80% at 88% 85%, rgba(28, 76, 118, 0.36) 0%, transparent 66%), linear-gradient(155deg, #060A11 0%, #0A1422 50%, #05080F 100%)',
-    previewBg: 'linear-gradient(145deg, #1E4970 0%, #0B1626 55%, #05080F 100%)',
-    bg: '#060A11',
-    surface: 'rgba(18, 28, 44, 0.64)',
-    surfaceSolid: '#111A29',
-    surfaceHover: 'rgba(30, 46, 72, 0.72)',
-    surfaceSoft: 'rgba(255, 255, 255, 0.06)',
-    dockBg: 'rgba(12, 19, 31, 0.80)',
-    border: 'rgba(180, 212, 245, 0.11)',
-    borderStrong: 'rgba(180, 212, 245, 0.20)',
-    text: '#F3F7FC',
-    textMuted: '#99AFC7',
-    textSubtle: '#647B96',
-    defaultAccent: '#4DA3FF',
-    accentFg: '#061221',
-    live: '#34E0C8',
-    liveSoft: 'rgba(52, 224, 200, 0.16)',
-    danger: '#FF6B81',
-    dangerSoft: 'rgba(255, 107, 129, 0.16)',
-    needle: '#FF7A3D',
-  },
-  emerald: {
-    id: 'emerald',
-    name: 'Emerald Aura',
-    tagline: 'Deep forest glow fading into velvet black',
-    mode: 'dark',
-    backdrop:
-      'radial-gradient(ellipse 120% 62% at 50% 0%, rgba(34, 124, 102, 0.56) 0%, rgba(17, 68, 56, 0.28) 46%, transparent 76%), linear-gradient(180deg, #091B17 0%, #050908 60%, #040606 100%)',
-    previewBg: 'linear-gradient(160deg, #1F725D 0%, #0B251F 52%, #050807 100%)',
-    bg: '#050807',
-    surface: 'rgba(20, 34, 30, 0.62)',
-    surfaceSolid: '#101C19',
-    surfaceHover: 'rgba(30, 52, 46, 0.72)',
-    surfaceSoft: 'rgba(255, 255, 255, 0.06)',
-    dockBg: 'rgba(12, 20, 18, 0.82)',
-    border: 'rgba(155, 232, 210, 0.11)',
-    borderStrong: 'rgba(155, 232, 210, 0.20)',
-    text: '#F2FAF7',
-    textMuted: '#93B5AA',
-    textSubtle: '#5D7D73',
-    defaultAccent: '#3CE0B2',
-    accentFg: '#041A13',
-    live: '#4ADE80',
-    liveSoft: 'rgba(74, 222, 128, 0.16)',
-    danger: '#FB7185',
-    dangerSoft: 'rgba(251, 113, 133, 0.16)',
-    needle: '#3CE0B2',
-  },
-  ultraviolet: {
-    id: 'ultraviolet',
-    name: 'Ultraviolet Glass',
-    tagline: 'Luminous cosmic indigo & frosted twilight',
-    mode: 'dark',
-    backdrop:
-      'radial-gradient(ellipse 110% 72% at 24% 8%, rgba(112, 86, 238, 0.48) 0%, rgba(56, 40, 136, 0.28) 48%, transparent 76%), radial-gradient(ellipse 85% 65% at 85% 92%, rgba(96, 62, 214, 0.32) 0%, transparent 65%), linear-gradient(165deg, #100C26 0%, #090717 55%, #060510 100%)',
-    previewBg: 'linear-gradient(145deg, #6A52E5 0%, #261B63 52%, #0A0718 100%)',
-    bg: '#090717',
-    surface: 'rgba(34, 27, 72, 0.56)',
-    surfaceSolid: '#181333',
-    surfaceHover: 'rgba(54, 44, 108, 0.66)',
-    surfaceSoft: 'rgba(255, 255, 255, 0.07)',
-    dockBg: 'rgba(22, 17, 48, 0.78)',
-    border: 'rgba(202, 192, 255, 0.14)',
-    borderStrong: 'rgba(202, 192, 255, 0.24)',
-    text: '#F6F4FF',
-    textMuted: '#ACA6D1',
-    textSubtle: '#746D9E',
-    defaultAccent: '#9D86FF',
-    accentFg: '#0E0924',
-    live: '#5EEAD4',
-    liveSoft: 'rgba(94, 234, 212, 0.16)',
-    danger: '#FB7185',
-    dangerSoft: 'rgba(251, 113, 133, 0.16)',
-    needle: '#C084FC',
-  },
-  obsidian: {
-    id: 'obsidian',
-    name: 'Warm Obsidian',
-    tagline: 'Studio charcoal & signature signal amber',
-    mode: 'dark',
-    backdrop:
-      'radial-gradient(ellipse 100% 62% at 50% -6%, rgba(255, 122, 47, 0.24) 0%, rgba(120, 56, 22, 0.10) 48%, transparent 75%), linear-gradient(180deg, #101217 0%, #090B0F 100%)',
-    previewBg: 'linear-gradient(145deg, #3A2316 0%, #16181F 52%, #090B0F 100%)',
-    bg: '#090B0F',
-    surface: 'rgba(24, 27, 35, 0.74)',
-    surfaceSolid: '#151821',
-    surfaceHover: 'rgba(36, 41, 53, 0.84)',
-    surfaceSoft: 'rgba(255, 255, 255, 0.06)',
-    dockBg: 'rgba(17, 20, 27, 0.84)',
-    border: 'rgba(255, 255, 255, 0.09)',
-    borderStrong: 'rgba(255, 255, 255, 0.16)',
-    text: '#F6F7FA',
-    textMuted: '#99A2B3',
-    textSubtle: '#656E80',
-    defaultAccent: '#FF7A2F',
-    accentFg: '#FFFFFF',
-    live: '#2DD4BF',
-    liveSoft: 'rgba(45, 212, 191, 0.15)',
-    danger: '#FB7185',
-    dangerSoft: 'rgba(251, 113, 133, 0.15)',
-    needle: '#FF7A2F',
-  },
-  swiss: {
-    id: 'swiss',
-    name: 'Swiss Studio',
-    tagline: 'Architectural alabaster & vermilion needle',
-    mode: 'light',
-    backdrop:
-      'radial-gradient(ellipse 100% 55% at 50% 0%, rgba(255, 255, 255, 0.9) 0%, transparent 70%), linear-gradient(180deg, #F7F7F5 0%, #EFEFEC 100%)',
-    previewBg: 'linear-gradient(145deg, #FFFFFF 0%, #F1F1EE 65%, #E5E5E0 100%)',
-    bg: '#F4F4F1',
-    surface: 'rgba(255, 255, 255, 0.88)',
-    surfaceSolid: '#FFFFFF',
-    surfaceHover: 'rgba(242, 242, 238, 0.95)',
-    surfaceSoft: 'rgba(17, 18, 20, 0.055)',
-    dockBg: 'rgba(255, 255, 255, 0.88)',
-    border: 'rgba(17, 18, 20, 0.09)',
-    borderStrong: 'rgba(17, 18, 20, 0.16)',
-    text: '#111214',
-    textMuted: '#5B606A',
-    textSubtle: '#8E94A0',
-    defaultAccent: '#E04328',
-    accentFg: '#FFFFFF',
-    live: '#0F9D8A',
-    liveSoft: 'rgba(15, 157, 138, 0.12)',
-    danger: '#DC2626',
-    dangerSoft: 'rgba(220, 38, 38, 0.10)',
-    needle: '#E04328',
-  },
-  concrete: {
-    id: 'concrete',
-    name: 'Tactile Mist',
-    tagline: 'Soft matte titanium & calm graphite ink',
-    mode: 'light',
-    backdrop:
-      'radial-gradient(ellipse 100% 60% at 20% 0%, rgba(255, 255, 255, 0.72) 0%, transparent 65%), linear-gradient(180deg, #EAEBE8 0%, #DFE2DE 100%)',
-    previewBg: 'linear-gradient(145deg, #F3F4F1 0%, #E3E5E1 65%, #D5D8D3 100%)',
-    bg: '#E6E8E4',
-    surface: 'rgba(249, 250, 248, 0.84)',
-    surfaceSolid: '#F8F9F7',
-    surfaceHover: 'rgba(235, 237, 233, 0.92)',
-    surfaceSoft: 'rgba(20, 24, 22, 0.06)',
-    dockBg: 'rgba(248, 249, 247, 0.86)',
-    border: 'rgba(20, 24, 22, 0.10)',
-    borderStrong: 'rgba(20, 24, 22, 0.18)',
-    text: '#161917',
-    textMuted: '#555E59',
-    textSubtle: '#848E88',
-    defaultAccent: '#1D6F63',
-    accentFg: '#FFFFFF',
-    live: '#0D9488',
-    liveSoft: 'rgba(13, 148, 136, 0.13)',
-    danger: '#E11D48',
-    dangerSoft: 'rgba(225, 29, 72, 0.10)',
-    needle: '#E05A1E',
-  },
-};
-
-export const CUSTOM_ACCENT_SWATCHES = [
-  { label: 'Signal Amber', hex: '#FF7A2F' },
-  { label: 'Vermilion Red', hex: '#E54832' },
-  { label: 'Electric Sky', hex: '#4DA3FF' },
-  { label: 'Emerald Mint', hex: '#3CE0B2' },
-  { label: 'Ultraviolet', hex: '#9D86FF' },
-  { label: 'Vinyl Rose', hex: '#FB7185' },
-  { label: 'Gold Brass', hex: '#F5B841' },
-  { label: 'Ink Black', hex: '#141518' },
-] as const;
-
-export const DEFAULT_THEME_PREFS: ThemePreferences = {
-  themeId: 'nocturne',
-  customAccent: null,
-  grainEnabled: true,
-  glassEnabled: true,
-};
-
-function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
-  const clean = hex.replace('#', '').trim();
-  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return null;
-  return {
-    r: parseInt(clean.slice(0, 2), 16),
-    g: parseInt(clean.slice(2, 4), 16),
-    b: parseInt(clean.slice(4, 6), 16),
+  heart: string;
+  swatchGradient: string;
+  aurora?: {
+    baseHex: string;
+    orbs: AuroraOrb[];
   };
 }
 
-function getReadableForeground(hex: string): string {
-  const rgb = hexToRgb(hex);
-  if (!rgb) return '#FFFFFF';
-  const luminance = (0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b) / 255;
-  return luminance > 0.62 ? '#0B0E14' : '#FFFFFF';
-}
+export const STUDIO_THEMES: Record<StudioThemeId, StudioThemeDefinition> = {
+  // ─── Minimal Clean Solids ─────────────────────────────────────────────
+  swiss: {
+    id: 'swiss',
+    name: 'Pure White',
+    category: 'minimal',
+    mode: 'light',
+    bg: '#FFFFFF',
+    bgSubtle: '#F5F5F7',
+    hairline: '#ECECEF',
+    text: '#0F0F10',
+    textMuted: '#76767C',
+    textSubtle: '#B4B4BA',
+    accent: '#0F0F10',
+    accentFg: '#FFFFFF',
+    live: '#16A34A',
+    heart: '#FF3040',
+    swatchGradient: 'linear-gradient(135deg, #FFFFFF 0%, #F2F2F5 100%)',
+  },
+  concrete: {
+    id: 'concrete',
+    name: 'Warm Paper',
+    category: 'minimal',
+    mode: 'light',
+    bg: '#FAF9F6',
+    bgSubtle: '#F0EDE7',
+    hairline: '#E8E4DC',
+    text: '#161513',
+    textMuted: '#7A756C',
+    textSubtle: '#B8B2A8',
+    accent: '#161513',
+    accentFg: '#FAF9F6',
+    live: '#15803D',
+    heart: '#E11D48',
+    swatchGradient: 'linear-gradient(135deg, #FAF9F6 0%, #EAE5DC 100%)',
+  },
+  obsidian: {
+    id: 'obsidian',
+    name: 'Pure Black',
+    category: 'minimal',
+    mode: 'dark',
+    bg: '#08080A',
+    bgSubtle: '#151518',
+    hairline: 'rgba(255, 255, 255, 0.09)',
+    text: '#F7F7F8',
+    textMuted: '#8E8E95',
+    textSubtle: '#585860',
+    accent: '#FFFFFF',
+    accentFg: '#08080A',
+    live: '#30D158',
+    heart: '#FF375F',
+    swatchGradient: 'linear-gradient(135deg, #18181B 0%, #050506 100%)',
+  },
+
+  // ─── Living 30 FPS Calm Gradient Themes (Clearly Visible Silky Drift) ─
+  crimson: {
+    id: 'crimson',
+    name: 'Crimson Velvet',
+    category: 'living',
+    mode: 'dark',
+    bg: '#050507',
+    bgSubtle: 'rgba(255, 255, 255, 0.06)',
+    hairline: 'rgba(255, 255, 255, 0.11)',
+    text: '#FFFFFF',
+    textMuted: 'rgba(255, 232, 232, 0.72)',
+    textSubtle: 'rgba(255, 210, 210, 0.44)',
+    accent: '#FFFFFF',
+    accentFg: '#090607',
+    live: '#4ADE80',
+    heart: '#FF453A',
+    swatchGradient: 'linear-gradient(175deg, #050608 18%, #63080D 62%, #C91316 92%)',
+    aurora: {
+      baseHex: '#040507',
+      orbs: [
+        { rgb: '214, 18, 22', alpha: 0.92, x: 0.42, y: 0.84, radius: 0.62, ampX: 0.36, ampY: 0.18, speedX: 0.72, speedY: 0.54, phase: 0.0 },
+        { rgb: '128, 6, 22', alpha: 0.84, x: 0.58, y: 0.78, radius: 0.64, ampX: 0.34, ampY: 0.2, speedX: 0.58, speedY: 0.76, phase: 2.2 },
+        { rgb: '255, 72, 42', alpha: 0.52, x: 0.5, y: 0.9, radius: 0.44, ampX: 0.4, ampY: 0.16, speedX: 0.92, speedY: 0.62, phase: 4.1 },
+      ],
+    },
+  },
+  ultraviolet: {
+    id: 'ultraviolet',
+    name: 'Ultraviolet Haze',
+    category: 'living',
+    mode: 'dark',
+    bg: '#040407',
+    bgSubtle: 'rgba(255, 255, 255, 0.07)',
+    hairline: 'rgba(255, 255, 255, 0.12)',
+    text: '#FFFFFF',
+    textMuted: 'rgba(235, 226, 255, 0.74)',
+    textSubtle: 'rgba(220, 204, 255, 0.44)',
+    accent: '#FFFFFF',
+    accentFg: '#0B0718',
+    live: '#5EEAD4',
+    heart: '#FB7185',
+    swatchGradient: 'linear-gradient(170deg, #040406 20%, #38149B 64%, #B56BFF 98%)',
+    aurora: {
+      baseHex: '#030306',
+      orbs: [
+        { rgb: '162, 84, 255', alpha: 0.9, x: 0.55, y: 0.86, radius: 0.62, ampX: 0.36, ampY: 0.18, speedX: 0.7, speedY: 0.52, phase: 0.4 },
+        { rgb: '68, 22, 206', alpha: 0.86, x: 0.42, y: 0.78, radius: 0.64, ampX: 0.34, ampY: 0.2, speedX: 0.56, speedY: 0.74, phase: 2.5 },
+        { rgb: '226, 132, 255', alpha: 0.54, x: 0.5, y: 0.92, radius: 0.42, ampX: 0.4, ampY: 0.15, speedX: 0.88, speedY: 0.6, phase: 4.5 },
+      ],
+    },
+  },
+  ocean: {
+    id: 'ocean',
+    name: 'Midnight Ocean',
+    category: 'living',
+    mode: 'dark',
+    bg: '#04070D',
+    bgSubtle: 'rgba(255, 255, 255, 0.06)',
+    hairline: 'rgba(255, 255, 255, 0.11)',
+    text: '#FFFFFF',
+    textMuted: 'rgba(216, 236, 255, 0.72)',
+    textSubtle: 'rgba(190, 220, 250, 0.44)',
+    accent: '#FFFFFF',
+    accentFg: '#06111F',
+    live: '#34E0C8',
+    heart: '#FF5E7E',
+    swatchGradient: 'linear-gradient(170deg, #03060B 20%, #0E3E78 66%, #299BFF 98%)',
+    aurora: {
+      baseHex: '#03060B',
+      orbs: [
+        { rgb: '24, 136, 255', alpha: 0.88, x: 0.54, y: 0.86, radius: 0.62, ampX: 0.36, ampY: 0.18, speedX: 0.68, speedY: 0.52, phase: 0.8 },
+        { rgb: '10, 62, 156', alpha: 0.86, x: 0.42, y: 0.78, radius: 0.64, ampX: 0.34, ampY: 0.2, speedX: 0.55, speedY: 0.72, phase: 2.9 },
+        { rgb: '54, 218, 245', alpha: 0.48, x: 0.5, y: 0.92, radius: 0.42, ampX: 0.4, ampY: 0.15, speedX: 0.86, speedY: 0.62, phase: 4.8 },
+      ],
+    },
+  },
+  emerald: {
+    id: 'emerald',
+    name: 'Emerald Aurora',
+    category: 'living',
+    mode: 'dark',
+    bg: '#040907',
+    bgSubtle: 'rgba(255, 255, 255, 0.06)',
+    hairline: 'rgba(255, 255, 255, 0.11)',
+    text: '#FFFFFF',
+    textMuted: 'rgba(214, 245, 234, 0.72)',
+    textSubtle: 'rgba(184, 232, 214, 0.44)',
+    accent: '#FFFFFF',
+    accentFg: '#051711',
+    live: '#4ADE80',
+    heart: '#FB7185',
+    swatchGradient: 'linear-gradient(170deg, #030806 20%, #0E5E48 64%, #26D99C 98%)',
+    aurora: {
+      baseHex: '#030806',
+      orbs: [
+        { rgb: '24, 206, 144', alpha: 0.84, x: 0.45, y: 0.86, radius: 0.62, ampX: 0.36, ampY: 0.18, speedX: 0.68, speedY: 0.54, phase: 0.3 },
+        { rgb: '10, 108, 82', alpha: 0.86, x: 0.58, y: 0.78, radius: 0.64, ampX: 0.34, ampY: 0.2, speedX: 0.56, speedY: 0.74, phase: 2.6 },
+        { rgb: '94, 234, 212', alpha: 0.44, x: 0.5, y: 0.92, radius: 0.42, ampX: 0.38, ampY: 0.15, speedX: 0.86, speedY: 0.6, phase: 4.6 },
+      ],
+    },
+  },
+  amber: {
+    id: 'amber',
+    name: 'Sunset Amber',
+    category: 'living',
+    mode: 'dark',
+    bg: '#080504',
+    bgSubtle: 'rgba(255, 255, 255, 0.06)',
+    hairline: 'rgba(255, 255, 255, 0.11)',
+    text: '#FFFFFF',
+    textMuted: 'rgba(255, 234, 214, 0.74)',
+    textSubtle: 'rgba(255, 212, 180, 0.44)',
+    accent: '#FFFFFF',
+    accentFg: '#160B05',
+    live: '#34D399',
+    heart: '#FF5A5F',
+    swatchGradient: 'linear-gradient(170deg, #070504 20%, #9E380B 66%, #FF8B2E 98%)',
+    aurora: {
+      baseHex: '#060403',
+      orbs: [
+        { rgb: '248, 114, 24', alpha: 0.88, x: 0.44, y: 0.86, radius: 0.62, ampX: 0.36, ampY: 0.18, speedX: 0.7, speedY: 0.54, phase: 1.0 },
+        { rgb: '176, 40, 12', alpha: 0.84, x: 0.58, y: 0.8, radius: 0.64, ampX: 0.34, ampY: 0.2, speedX: 0.56, speedY: 0.72, phase: 3.1 },
+        { rgb: '255, 190, 74', alpha: 0.48, x: 0.5, y: 0.92, radius: 0.42, ampX: 0.4, ampY: 0.15, speedX: 0.9, speedY: 0.62, phase: 5.0 },
+      ],
+    },
+  },
+  rose: {
+    id: 'rose',
+    name: 'Velvet Rose',
+    category: 'living',
+    mode: 'dark',
+    bg: '#070407',
+    bgSubtle: 'rgba(255, 255, 255, 0.06)',
+    hairline: 'rgba(255, 255, 255, 0.11)',
+    text: '#FFFFFF',
+    textMuted: 'rgba(255, 224, 238, 0.74)',
+    textSubtle: 'rgba(255, 198, 224, 0.46)',
+    accent: '#FFFFFF',
+    accentFg: '#170710',
+    live: '#5EEAD4',
+    heart: '#FF4D79',
+    swatchGradient: 'linear-gradient(170deg, #060406 20%, #8C1450 65%, #F2559B 98%)',
+    aurora: {
+      baseHex: '#060306',
+      orbs: [
+        { rgb: '236, 62, 142', alpha: 0.88, x: 0.54, y: 0.86, radius: 0.62, ampX: 0.36, ampY: 0.18, speedX: 0.7, speedY: 0.55, phase: 0.6 },
+        { rgb: '138, 16, 92', alpha: 0.86, x: 0.42, y: 0.8, radius: 0.64, ampX: 0.34, ampY: 0.2, speedX: 0.58, speedY: 0.74, phase: 2.8 },
+        { rgb: '255, 142, 198', alpha: 0.48, x: 0.5, y: 0.92, radius: 0.42, ampX: 0.4, ampY: 0.15, speedX: 0.88, speedY: 0.6, phase: 4.7 },
+      ],
+    },
+  },
+  daylight: {
+    id: 'daylight',
+    name: 'Daylight Mist',
+    category: 'living',
+    mode: 'light',
+    bg: '#FFFFFF',
+    bgSubtle: 'rgba(15, 15, 16, 0.045)',
+    hairline: 'rgba(15, 15, 16, 0.08)',
+    text: '#0F0F10',
+    textMuted: '#64646C',
+    textSubtle: '#A4A4AE',
+    accent: '#0F0F10',
+    accentFg: '#FFFFFF',
+    live: '#16A34A',
+    heart: '#FF3040',
+    swatchGradient: 'linear-gradient(170deg, #FFFFFF 22%, #D4E6FF 66%, #EBCBFF 98%)',
+    aurora: {
+      baseHex: '#FFFFFF',
+      orbs: [
+        { rgb: '126, 186, 255', alpha: 0.62, x: 0.42, y: 0.86, radius: 0.64, ampX: 0.36, ampY: 0.18, speedX: 0.66, speedY: 0.52, phase: 0.2 },
+        { rgb: '208, 158, 255', alpha: 0.58, x: 0.58, y: 0.84, radius: 0.64, ampX: 0.34, ampY: 0.2, speedX: 0.54, speedY: 0.72, phase: 2.4 },
+        { rgb: '255, 188, 162', alpha: 0.48, x: 0.5, y: 0.92, radius: 0.46, ampX: 0.38, ampY: 0.15, speedX: 0.84, speedY: 0.58, phase: 4.4 },
+      ],
+    },
+  },
+};
+
+export const MINIMAL_THEME_IDS: StudioThemeId[] = ['swiss', 'concrete', 'obsidian'];
+
+export const LIVING_THEME_IDS: StudioThemeId[] = [
+  'crimson',
+  'ultraviolet',
+  'ocean',
+  'emerald',
+  'amber',
+  'rose',
+  'daylight',
+];
+
+export const DEFAULT_THEME_PREFS: ThemePreferences = {
+  themeId: 'swiss',
+  customAccent: null,
+  grainEnabled: false,
+  glassEnabled: false,
+};
 
 export function applyStudioTheme(prefs: ThemePreferences): void {
-  const theme = STUDIO_THEMES[prefs.themeId] ?? STUDIO_THEMES.nocturne;
-  const accent = prefs.customAccent || theme.defaultAccent;
-  const rgb = hexToRgb(accent) ?? { r: 77, g: 163, b: 255 };
-  const accentFg = prefs.customAccent ? getReadableForeground(accent) : theme.accentFg;
-  const needle = prefs.customAccent || theme.needle;
+  const theme = STUDIO_THEMES[prefs.themeId] ?? STUDIO_THEMES.swiss;
 
   const root = document.documentElement;
   root.dataset.theme = theme.mode;
   root.dataset.studioTheme = theme.id;
-  root.dataset.grain = prefs.grainEnabled ? 'on' : 'off';
-  root.dataset.glass = prefs.glassEnabled ? 'on' : 'off';
 
-  root.style.setProperty('--chill-backdrop', theme.backdrop);
   root.style.setProperty('--chill-bg', theme.bg);
-  root.style.setProperty('--chill-surface', prefs.glassEnabled ? theme.surface : theme.surfaceSolid);
-  root.style.setProperty('--chill-surface-solid', theme.surfaceSolid);
-  root.style.setProperty('--chill-surface-hover', theme.surfaceHover);
-  root.style.setProperty('--chill-surface-soft', theme.surfaceSoft);
-  root.style.setProperty('--chill-dock-bg', prefs.glassEnabled ? theme.dockBg : theme.surfaceSolid);
-  root.style.setProperty('--chill-border', theme.border);
-  root.style.setProperty('--chill-border-strong', theme.borderStrong);
+  root.style.setProperty('--chill-bg-subtle', theme.bgSubtle);
+  root.style.setProperty('--chill-hairline', theme.hairline);
   root.style.setProperty('--chill-text', theme.text);
   root.style.setProperty('--chill-text-muted', theme.textMuted);
   root.style.setProperty('--chill-text-subtle', theme.textSubtle);
-  root.style.setProperty('--chill-accent', accent);
-  root.style.setProperty('--chill-accent-soft', `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${theme.mode === 'dark' ? 0.18 : 0.13})`);
-  root.style.setProperty('--chill-accent-glow', `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${theme.mode === 'dark' ? 0.36 : 0.24})`);
-  root.style.setProperty('--chill-accent-fg', accentFg);
-  root.style.setProperty('--chill-needle', needle);
+  root.style.setProperty('--chill-accent', theme.accent);
+  root.style.setProperty('--chill-accent-fg', theme.accentFg);
   root.style.setProperty('--chill-live', theme.live);
-  root.style.setProperty('--chill-live-soft', theme.liveSoft);
-  root.style.setProperty('--chill-danger', theme.danger);
-  root.style.setProperty('--chill-danger-soft', theme.dangerSoft);
+  root.style.setProperty('--chill-heart', theme.heart);
 }

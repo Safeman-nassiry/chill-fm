@@ -1,8 +1,8 @@
 export const APP_NAME = 'Chill FM';
-export const APP_TAGLINE = 'Global Radio Studio';
-export const APP_VERSION = '2.1.0';
+export const APP_TAGLINE = 'The Soul of Live Radio';
+export const APP_VERSION = '1.1.0';
 export const APP_DESCRIPTION =
-  'Stream 30,000+ live global radio stations in an atmospheric studio player with persistent audio, custom themes, and zero tracking.';
+  'Bring back the soul of radio. Stream 30,000+ live FM stations worldwide in a clean, minimal player with zero tracking.';
 
 export const API_MIRRORS = [
   'https://de1.api.radio-browser.info/json',
@@ -27,7 +27,7 @@ export const STORAGE_KEYS = {
   COUNTRY: 'chill_fm_country',
   VOLUME: 'chill_fm_volume',
   MUTED: 'chill_fm_muted',
-  THEME_PREFS: 'chill_fm_theme_prefs_v3',
+  THEME_PREFS: 'chill_fm_theme_prefs_v4',
   USER_PREFS: 'chill_fm_user_prefs_v1',
   LANGUAGE: 'chill_fm_language',
   UI_SOUNDS: 'chill_fm_ui_sounds_v1',

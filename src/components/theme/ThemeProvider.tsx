@@ -66,8 +66,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   );
 
   const toggleQuickDarkLight = useCallback(async () => {
-    const current = STUDIO_THEMES[prefs.themeId] ?? STUDIO_THEMES.nocturne;
-    const nextId: StudioThemeId = current.mode === 'dark' ? 'swiss' : 'nocturne';
+    const current = STUDIO_THEMES[prefs.themeId] ?? STUDIO_THEMES.swiss;
+    const nextId: StudioThemeId = current.mode === 'light' ? 'obsidian' : 'swiss';
     await persist({ ...prefs, themeId: nextId });
   }, [prefs, persist]);
 
@@ -75,7 +75,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     await persist(DEFAULT_THEME_PREFS);
   }, [persist]);
 
-  const resolvedMode = (STUDIO_THEMES[prefs.themeId] ?? STUDIO_THEMES.nocturne).mode;
+  const resolvedMode = (STUDIO_THEMES[prefs.themeId] ?? STUDIO_THEMES.swiss).mode;
 
   return (
     <ThemeContext.Provider

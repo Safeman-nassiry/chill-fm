@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "Chill FM — Global Internet Radio",
   "short_name": "Chill FM",
-  "version": "2.1.0",
-  "description": "Stream 30,000+ live global radio stations in a calm studio player with background audio, dark/light themes, and zero tracking.",
+  "version": "1.1.0",
+  "description": "Bring back the soul of radio. Stream 30,000+ live FM stations worldwide in a clean, minimal player with zero tracking.",
   "minimum_chrome_version": "116",
   "permissions": [
     "storage",

@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { TopHeader } from '@/components/layout/TopHeader';
 import { BottomNav } from '@/components/layout/BottomNav';
 import { MiniPlayer } from '@/components/player/MiniPlayer';
@@ -15,8 +15,10 @@ import { useFavorites } from '@/hooks/useFavorites';
 import { useCountry } from '@/hooks/useCountry';
 import { useConnectivity } from '@/hooks/useConnectivity';
 import { useKeyboard } from '@/hooks/useKeyboard';
-import { getRandomStations } from '@/services/radioApi';
+import { getRandomStations, getStationsByCountry, getTopStations } from '@/services/radioApi';
 import { HealthStorage } from '@/storage/chromeStorage';
+import { useThemeContext } from '@/components/theme/ThemeProvider';
+import { LivingBackdrop } from '@/components/theme/LivingBackdrop';
 import type { NavTab } from '@/types';
 
 export function App() {
@@ -27,10 +29,11 @@ export function App() {
   const [searchFocusCount, setSearchFocusCount] = useState(0);
   const [isSurpriseLoading, setIsSurpriseLoading] = useState(false);
 
+  const { prefs } = useThemeContext();
   const { isOnline } = useConnectivity();
   const { selectedCountry, selectCountry, countries, isLoading: countriesLoading } = useCountry();
   const { stations } = useStations(selectedCountry);
-  const { favorites, isFavorite, toggleFavorite } = useFavorites();
+  const { favorites } = useFavorites();
   const {
     isPlaying,
     isBuffering,
@@ -56,11 +59,6 @@ export function App() {
     HealthStorage.unblockExpired().catch(() => {});
   }, [selectedCountry]);
 
-  const selectedCountryCode = useMemo(() => {
-    if (!selectedCountry) return null;
-    return countries.find((c) => c.name === selectedCountry)?.iso_3166_1 ?? null;
-  }, [selectedCountry, countries]);
-
   const openSettingsAt = useCallback((route: SettingsRoute) => {
     setSettingsInitialRoute(route);
     setIsSettingsOpen(true);
@@ -85,8 +83,24 @@ export function App() {
   const handleSelectCountry = useCallback(
     async (country: string | null) => {
       await selectCountry(country);
+      setIsSettingsOpen(false);
+      setActiveTab('tuner');
+      try {
+        const raw = country ? await getStationsByCountry(country, 80) : await getTopStations(80);
+        const healthMap = await HealthStorage.getHealthMap(raw);
+        const playable = raw.filter((s) => {
+          const h = healthMap.get(s.stationuuid);
+          return !(h?.blockedUntil && Date.now() < h.blockedUntil);
+        });
+        const list = playable.length > 0 ? playable : raw;
+        if (list.length > 0) {
+          await playStation(list[0], list);
+        }
+      } catch {
+        // Fallback: useStations query will still refresh list
+      }
     },
-    [selectCountry]
+    [selectCountry, playStation]
   );
 
   useKeyboard({
@@ -117,70 +131,58 @@ export function App() {
 
   return (
     <div
-      className="studio-canvas studio-grain flex h-full w-full flex-col overflow-hidden"
-      style={{ color: 'var(--chill-text)' }}
+      className="relative flex h-full w-full flex-col overflow-hidden"
+      style={{ backgroundColor: 'var(--chill-bg)', color: 'var(--chill-text)' }}
     >
-      <TopHeader
-        selectedCountry={selectedCountry}
-        selectedCountryCode={selectedCountryCode}
-        onCountryOpen={() => setIsCountryModalOpen(true)}
-        onThemesOpen={() => openSettingsAt('appearance')}
-        onSettingsOpen={() => openSettingsAt('hub')}
-      />
+      <LivingBackdrop themeId={prefs.themeId} />
 
-      <OfflineStrip isOffline={!isOnline} />
-
-      <main className="relative z-10 flex flex-1 flex-col overflow-hidden">
-        {activeTab === 'tuner' && (
-          <TunerView
-            onSurpriseMe={handleSurpriseMe}
-            onOpenCustomStream={() => openSettingsAt('discovery')}
-            isSurpriseLoading={isSurpriseLoading}
-          />
-        )}
-
-        {activeTab === 'discover' && (
-          <DiscoverView
-            selectedCountry={selectedCountry}
-            selectedCountryCode={selectedCountryCode}
-            onCountryOpen={() => setIsCountryModalOpen(true)}
-            onSurpriseMe={handleSurpriseMe}
-            isSurpriseLoading={isSurpriseLoading}
-          />
-        )}
-
-        {activeTab === 'search' && (
-          <SearchView selectedCountry={selectedCountry} autoFocusTrigger={searchFocusCount} />
-        )}
-
-        {activeTab === 'library' && (
-          <LibraryView
-            onExploreClick={() => setActiveTab('discover')}
-            onAddCustomClick={() => openSettingsAt('discovery')}
-          />
-        )}
-      </main>
-
-      {showMiniPlayer && currentStation && (
-        <MiniPlayer
-          station={currentStation}
-          isPlaying={isPlaying}
-          isBuffering={isBuffering}
-          isFavorite={isFavorite(currentStation.stationuuid)}
-          onExpand={() => setActiveTab('tuner')}
-          onTogglePlay={() => togglePlay()}
-          onToggleFavorite={() => toggleFavorite(currentStation)}
+      <div className="relative z-10 flex h-full w-full flex-col overflow-hidden">
+        <TopHeader
+          selectedCountry={selectedCountry}
+          onCountryOpen={() => setIsCountryModalOpen(true)}
+          onSettingsOpen={() => openSettingsAt('hub')}
         />
-      )}
 
-      <BottomNav
-        activeTab={activeTab}
-        favoritesCount={favorites.length}
-        onTabChange={(tab) => {
-          setActiveTab(tab);
-          if (tab === 'search') setSearchFocusCount((c) => c + 1);
-        }}
-      />
+        <OfflineStrip isOffline={!isOnline} />
+
+        <main className="flex flex-1 flex-col overflow-hidden">
+          {activeTab === 'tuner' && (
+            <TunerView onSurpriseMe={handleSurpriseMe} isSurpriseLoading={isSurpriseLoading} />
+          )}
+
+          {activeTab === 'discover' && <DiscoverView selectedCountry={selectedCountry} />}
+
+          {activeTab === 'search' && (
+            <SearchView selectedCountry={selectedCountry} autoFocusTrigger={searchFocusCount} />
+          )}
+
+          {activeTab === 'library' && (
+            <LibraryView
+              onExploreClick={() => setActiveTab('discover')}
+              onAddCustomClick={() => openSettingsAt('discovery')}
+            />
+          )}
+        </main>
+
+        {showMiniPlayer && currentStation && (
+          <MiniPlayer
+            station={currentStation}
+            isPlaying={isPlaying}
+            isBuffering={isBuffering}
+            onExpand={() => setActiveTab('tuner')}
+            onTogglePlay={() => togglePlay()}
+          />
+        )}
+
+        <BottomNav
+          activeTab={activeTab}
+          favoritesCount={favorites.length}
+          onTabChange={(tab) => {
+            setActiveTab(tab);
+            if (tab === 'search') setSearchFocusCount((c) => c + 1);
+          }}
+        />
+      </div>
 
       <CountryModal
         isOpen={isCountryModalOpen}
