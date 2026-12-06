@@ -54,7 +54,7 @@ enum class DataSaverMode(val id: String, val maxBitrateKbps: Int, val approxMbPe
 
     companion object {
         fun fromId(id: String?): DataSaverMode =
-            entries.firstOrNull { it.id == id } ?: DATA_SAVER
+            entries.firstOrNull { it.id == id } ?: HIGH
     }
 }
 
@@ -86,7 +86,7 @@ data class PlaybackSnapshot(
     val country: String = "Global",
     val frequency: String = "98.4",
     val bitrateLabel: String = "",
-    val isDataSaverActive: Boolean = true,
+    val isDataSaverActive: Boolean = false,
     val sessionKbUsed: Long = 0L,
     val errorMessage: String? = null
 ) {
@@ -98,8 +98,8 @@ data class PlaybackSnapshot(
 data class AppSettings(
     val themeId: String = "daylight",
     val widgetThemeId: String = "electric-blue",
-    val dataSaverModeId: String = DataSaverMode.DATA_SAVER.id,
-    val autoCellularSaver: Boolean = true,
+    val dataSaverModeId: String = DataSaverMode.HIGH.id,
+    val autoCellularSaver: Boolean = false,
     val selectedCountry: String? = null,
     val ambienceModeId: String = AmbienceMode.OFF.id,
     val ambienceVolume: Float = 0.30f,

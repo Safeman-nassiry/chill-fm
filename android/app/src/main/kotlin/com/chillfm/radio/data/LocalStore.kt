@@ -113,7 +113,7 @@ class LocalStore(context: Context) {
 
     companion object {
         private const val PREFS_NAME = "chill_fm_android_store_v1"
-        private const val KEY_SETTINGS = "settings_v1"
+        private const val KEY_SETTINGS = "settings_v2"
         private const val KEY_FAVORITES = "favorites_v1"
         private const val KEY_RECENTS = "recents_v1"
         private const val KEY_CUSTOM = "custom_v1"

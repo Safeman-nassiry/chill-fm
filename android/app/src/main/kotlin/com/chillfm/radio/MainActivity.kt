@@ -50,6 +50,9 @@ class MainActivity : ComponentActivity() {
                         SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
                     }
                     enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+                },
+                onMoveToBackground = {
+                    moveTaskToBack(true)
                 }
             )
         }

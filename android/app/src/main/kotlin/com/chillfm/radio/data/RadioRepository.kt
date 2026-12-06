@@ -145,10 +145,11 @@ class RadioRepository(
             }
             .distinctBy { it.uuid.ifBlank { it.streamUrl } }
 
+        val autoCellular = store.getSettings().autoCellularSaver
         return DataSaverEngine.optimizeStationList(
             stations = decoded,
             mode = mode,
-            isMeteredNetwork = isMeteredNetwork()
+            isMeteredNetwork = autoCellular && isMeteredNetwork()
         )
     }
 

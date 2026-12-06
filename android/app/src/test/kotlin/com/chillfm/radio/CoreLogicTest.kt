@@ -83,8 +83,11 @@ class CoreLogicTest {
     }
 
     @Test
-    fun defaultThemesMatchDaylightAndElectricBlue() {
+    fun defaultThemesAndHighQualityDefaultMatchSpec() {
         assertEquals("daylight", StudioThemes.byId(null).id)
         assertEquals("electric-blue", StudioThemes.widgetThemes.first().id)
+        val defaults = com.chillfm.radio.model.AppSettings()
+        assertEquals(DataSaverMode.HIGH, defaults.dataSaverMode)
+        assertFalse(defaults.autoCellularSaver)
     }
 }

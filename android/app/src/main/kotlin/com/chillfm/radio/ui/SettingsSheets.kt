@@ -1,5 +1,6 @@
 package com.chillfm.radio.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -88,6 +89,7 @@ fun CountryPickerOverlay(
     onSelect: (String?) -> Unit,
     onClose: () -> Unit
 ) {
+    BackHandler(onBack = onClose)
     var query by remember { mutableStateOf("") }
     val filtered = remember(countries, query) {
         if (query.isBlank()) countries
@@ -241,6 +243,14 @@ fun SettingsOverlay(
 ) {
     var route by remember { mutableStateOf(SettingsRoute.HUB) }
 
+    BackHandler {
+        if (route != SettingsRoute.HUB) {
+            route = SettingsRoute.HUB
+        } else {
+            onClose()
+        }
+    }
+
     val title = when (route) {
         SettingsRoute.HUB -> strings.settings
         SettingsRoute.DATA_SAVER -> strings.dataAndQuality
@@ -331,7 +341,7 @@ fun SettingsOverlay(
                     )
                     SettingsNavRow(
                         label = strings.about,
-                        value = "v1.1",
+                        value = "v1.1.1",
                         theme = theme,
                         onClick = { route = SettingsRoute.ABOUT }
                     )
@@ -409,7 +419,7 @@ fun SettingsOverlay(
                     Spacer(Modifier.height(12.dp))
                     Text("Chill FM", color = theme.text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(4.dp))
-                    Text("v1.1.0 · Android Native (Kotlin + Media3)", color = theme.textMuted, fontSize = 13.sp)
+                    Text("v1.1.1 · Android Native (Kotlin + Media3)", color = theme.textMuted, fontSize = 13.sp)
                     Spacer(Modifier.height(18.dp))
                     Text(strings.privacyNote, color = theme.textMuted, fontSize = 14.sp, lineHeight = 22.sp)
                     Spacer(Modifier.height(18.dp))

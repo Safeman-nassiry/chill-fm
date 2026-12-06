@@ -1,5 +1,6 @@
 package com.chillfm.radio.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.DarkMode
@@ -43,7 +45,6 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
-import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -53,6 +54,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -86,7 +88,8 @@ import com.chillfm.radio.ui.theme.StudioThemes
 @Composable
 fun ChillFmApp(
     viewModel: MainViewModel,
-    onThemeModeChanged: (isDark: Boolean) -> Unit
+    onThemeModeChanged: (isDark: Boolean) -> Unit,
+    onMoveToBackground: () -> Unit
 ) {
     val settings by viewModel.settings.collectAsState()
     val snapshot by viewModel.snapshot.collectAsState()
@@ -110,7 +113,21 @@ fun ChillFmApp(
 
     val theme = StudioThemes.byId(settings.themeId)
     val strings = remember(settings.languageCode) { Localization.forCode(settings.languageCode) }
-    onThemeModeChanged(theme.isDark)
+
+    LaunchedEffect(theme.isDark) {
+        onThemeModeChanged(theme.isDark)
+    }
+
+    // System Back behavior: secondary tabs -> Tuner; Tuner while playing -> minimize to background
+    BackHandler(enabled = !isSettingsOpen && !isCountryOpen && activeTab != NavTab.TUNER) {
+        viewModel.selectTab(NavTab.TUNER)
+    }
+    BackHandler(
+        enabled = !isSettingsOpen && !isCountryOpen && activeTab == NavTab.TUNER &&
+            (snapshot.playbackStatus == PlaybackStatus.PLAYING || snapshot.playbackStatus == PlaybackStatus.LOADING)
+    ) {
+        onMoveToBackground()
+    }
 
     val layoutDir = if (strings.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
 
@@ -474,7 +491,7 @@ private fun TunerScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                Icons.Rounded.VolumeUp,
+                Icons.AutoMirrored.Rounded.VolumeUp,
                 contentDescription = null,
                 tint = theme.textMuted,
                 modifier = Modifier.size(18.dp)

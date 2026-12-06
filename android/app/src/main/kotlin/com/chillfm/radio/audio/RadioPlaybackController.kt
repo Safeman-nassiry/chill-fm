@@ -87,6 +87,7 @@ class RadioPlaybackController(
     var onServicePause: (() -> Unit)? = null
     var onServiceResume: (() -> Unit)? = null
     var onServiceVolume: ((Float) -> Unit)? = null
+    var onServiceRefreshNotification: (() -> Unit)? = null
 
     init {
         ambience.setVolume(_settings.value.ambienceVolume)
@@ -340,6 +341,7 @@ class RadioPlaybackController(
         _snapshot.value = next
         store.savePlaybackSnapshot(next)
         WidgetUpdater.updateAll(appContext, next, _settings.value.widgetThemeId)
+        onServiceRefreshNotification?.invoke()
     }
 
     private fun startForegroundAction(action: String) {

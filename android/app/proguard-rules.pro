@@ -15,9 +15,12 @@
     kotlinx.serialization.KSerializer serializer(...);
 }
 
-# Keep AppWidget receivers and Media3 service
+# Keep AppWidget receivers, audio service & Media3 session/notification internals
 -keep class com.chillfm.radio.widget.** { *; }
 -keep class com.chillfm.radio.audio.** { *; }
+-keep class androidx.media3.session.** { *; }
+-keep class androidx.media3.exoplayer.** { *; }
+-keep class androidx.media3.datasource.** { *; }
 
 # OkHttp optional platform classes
 -dontwarn okhttp3.**
