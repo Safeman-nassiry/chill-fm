@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="72" viewBox="0 0 320 72" fill="none">
+  <defs>
+    <linearGradient id="llBg" x1="6" y1="6" x2="66" y2="66" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FCE0CD"/>
+      <stop offset="48%" stop-color="#DCE9FF"/>
+      <stop offset="100%" stop-color="#96BBFF"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="60" height="60" rx="15" fill="url(#llBg)"/>
+  <rect x="6.75" y="6.75" width="58.5" height="58.5" rx="14.25" stroke="#5B74AA" stroke-opacity="0.22" stroke-width="1.5"/>
+  <path d="M38 19 H46 C49 19 52 21.3 52 24.2 C52 27.1 49 29.4 46 29.4 H38.5 C33.5 29.4 30.2 32.1 30.2 36 C30.2 39.9 33.5 42.6 38.5 42.6 H46 C49 42.6 52 44.9 52 47.8 C52 50.7 49 53 46 53 H38 C27 53 20 46 20 36 C20 26 27 19 38 19 Z" fill="#171B26"/>
+  <circle cx="47" cy="36" r="4" fill="#252B3D"/>
+  <text x="82" y="45" fill="#0F172A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="30" font-weight="800" letter-spacing="-0.8">Chill FM</text>
+</svg>

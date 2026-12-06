@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <!-- Soft Daylight Mist atmospheric squircle base (warm peach-mist to luminous sky-blue & airy lavender) -->
+    <linearGradient id="bgBase" x1="48" y1="40" x2="464" y2="472" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FCE0CD"/>
+      <stop offset="48%" stop-color="#DCE9FF"/>
+      <stop offset="100%" stop-color="#96BBFF"/>
+    </linearGradient>
+
+    <radialGradient id="bloomWarm" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(120 112) rotate(32) scale(265 240)">
+      <stop offset="0%" stop-color="#FFD0B0" stop-opacity="0.94"/>
+      <stop offset="55%" stop-color="#FCE4D4" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#FCE4D4" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="bloomBlue" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(390 392) rotate(-28) scale(285 265)">
+      <stop offset="0%" stop-color="#76A5FF" stop-opacity="0.92"/>
+      <stop offset="58%" stop-color="#A1C2FF" stop-opacity="0.36"/>
+      <stop offset="100%" stop-color="#A1C2FF" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="bloomLavender" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(382 124) rotate(20) scale(225 200)">
+      <stop offset="0%" stop-color="#CBB8FF" stop-opacity="0.62"/>
+      <stop offset="100%" stop-color="#CBB8FF" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Soft pillowy inner frosted edge (matches the reference sheet's signature cushion rim) -->
+    <radialGradient id="innerVignette" cx="50%" cy="46%" r="58%">
+      <stop offset="72%" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="93%" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.56"/>
+    </radialGradient>
+
+    <!-- Seamless sculpted obsidian-to-slate gradient for the geometric C -->
+    <linearGradient id="cMain" x1="156" y1="138" x2="352" y2="378" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#141720"/>
+      <stop offset="52%" stop-color="#222737"/>
+      <stop offset="100%" stop-color="#0E1017"/>
+    </linearGradient>
+
+    <!-- Subtle top-arm tonal facet (modern folded geometric depth without any gap) -->
+    <linearGradient id="cFacet" x1="150" y1="136" x2="360" y2="236" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4A5572" stop-opacity="0.32"/>
+      <stop offset="55%" stop-color="#2B3246" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#12151E" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Sculpted minimal circle accent -->
+    <linearGradient id="dotFill" x1="306" y1="234" x2="352" y2="282" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3A435C"/>
+      <stop offset="100%" stop-color="#141720"/>
+    </linearGradient>
+
+    <clipPath id="squircleClip">
+      <rect x="36" y="36" width="440" height="440" rx="108"/>
+    </clipPath>
+
+    <filter id="glyphShadow" x="112" y="108" width="292" height="316" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#1E2C4F" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+
+  <!-- Velvety Daylight Mist Squircle -->
+  <g clip-path="url(#squircleClip)">
+    <rect x="36" y="36" width="440" height="440" fill="url(#bgBase)"/>
+    <rect x="36" y="36" width="440" height="440" fill="url(#bloomWarm)"/>
+    <rect x="36" y="36" width="440" height="440" fill="url(#bloomBlue)"/>
+    <rect x="36" y="36" width="440" height="440" fill="url(#bloomLavender)"/>
+    <rect x="36" y="36" width="440" height="440" fill="url(#innerVignette)"/>
+  </g>
+
+  <!-- Hairline cushion edge -->
+  <rect x="37.5" y="37.5" width="437" height="437" rx="106.5" stroke="#FFFFFF" stroke-opacity="0.52" stroke-width="3"/>
+
+  <!-- Seamless Sculpted Geometric "C" + Accent Dot (Zero radio waves / zero frequency lines) -->
+  <g filter="url(#glyphShadow)">
+    <path
+      d="M266 136
+         H324
+         C344 136 360 152 360 171
+         C360 190 344 206 324 206
+         H268
+         C238 206 218 226 218 256
+         C218 286 238 306 268 306
+         H324
+         C344 306 360 322 360 341
+         C360 360 344 376 324 376
+         H266
+         C196 376 150 326 150 256
+         C150 186 196 136 266 136
+         Z"
+      fill="url(#cMain)"
+    />
+    <!-- Subtle diagonal architectural facet on top half -->
+    <path
+      d="M266 136
+         H324
+         C344 136 360 152 360 171
+         C360 190 344 206 324 206
+         H268
+         C238 206 218 226 218 256
+         H150
+         C150 186 196 136 266 136
+         Z"
+      fill="url(#cFacet)"
+    />
+    <!-- Crisp geometric dot accent -->
+    <circle cx="330" cy="256" r="26" fill="url(#dotFill)"/>
+  </g>
+</svg>

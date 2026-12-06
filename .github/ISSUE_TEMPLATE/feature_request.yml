@@ -1,0 +1,17 @@
+name: Feature Request
+description: Suggest an improvement or new capability for Chill FM
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem or idea would you like to solve?
+      description: Describe the feature and how it improves daily listening.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Any UI, keyboard shortcut, or behavior details you envision.

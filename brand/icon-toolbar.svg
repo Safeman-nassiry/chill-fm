@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="tBg" x1="8" y1="6" x2="120" y2="122" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FCE0CD"/>
+      <stop offset="48%" stop-color="#DCE9FF"/>
+      <stop offset="100%" stop-color="#8EB4FF"/>
+    </linearGradient>
+    <radialGradient id="tWarm" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(28 26) rotate(32) scale(70 64)">
+      <stop offset="0%" stop-color="#FFD0B0" stop-opacity="0.94"/>
+      <stop offset="100%" stop-color="#FFD0B0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="tBlue" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(98 100) rotate(-28) scale(74 68)">
+      <stop offset="0%" stop-color="#70A1FF" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#70A1FF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="tGlyph" x1="34" y1="30" x2="94" y2="98" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#141720"/>
+      <stop offset="52%" stop-color="#232838"/>
+      <stop offset="100%" stop-color="#0E1017"/>
+    </linearGradient>
+    <clipPath id="tClip">
+      <rect x="6" y="6" width="116" height="116" rx="28"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#tClip)">
+    <rect x="6" y="6" width="116" height="116" fill="url(#tBg)"/>
+    <rect x="6" y="6" width="116" height="116" fill="url(#tWarm)"/>
+    <rect x="6" y="6" width="116" height="116" fill="url(#tBlue)"/>
+  </g>
+  <rect x="7" y="7" width="114" height="114" rx="27" stroke="#5B74AA" stroke-opacity="0.22" stroke-width="2"/>
+
+  <!-- Seamless bold geometric "C" + dot tuned for 16px-48px crispness -->
+  <path
+    d="M68 30
+       H85
+       C91 30 96 34.5 96 40
+       C96 45.5 91 50 85 50
+       H69
+       C60 50 54 55.5 54 64
+       C54 72.5 60 78 69 78
+       H85
+       C91 78 96 82.5 96 88
+       C96 93.5 91 98 85 98
+       H68
+       C47 98 34 84 34 64
+       C34 44 47 30 68 30
+       Z"
+    fill="url(#tGlyph)"
+  />
+  <circle cx="87" cy="64" r="8" fill="#23293A"/>
+</svg>
