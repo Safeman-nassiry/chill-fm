@@ -54,6 +54,17 @@
 
 ---
 
+## Desktop App (Windows · macOS · Linux)
+
+Built natively in **Rust + Tauri v2** (`~3.5 MB`), featuring a floating **Top-of-Desktop Animated Widget** (30 FPS Electric Blue by default, customizable in Settings), System Tray playback, and hardened SSRF/storage security.
+
+- Download installers from [Releases](https://github.com/Safeman-nassiry/chill-fm/releases), or build locally:
+  ```bash
+  cd desktop && npm install && npm run tauri:build
+  ```
+
+---
+
 ## Install Locally (Chrome)
 
 1. Download `chill-fm-v1.1.0-chrome-web-store.zip` from [Releases](https://github.com/Safeman-nassiry/chill-fm/releases) and unzip it — or build from source:
