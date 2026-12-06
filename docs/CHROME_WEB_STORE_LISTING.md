@@ -1,4 +1,4 @@
-# Chrome Web Store Submission Kit — Chill FM v2.0.0
+# Chrome Web Store Submission Kit — Chill FM v2.1.0
 
 This document provides every verified metadata field, asset checklist, permission justification, and compliance audit required to publish **Chill FM** on the Chrome Web Store Developer Dashboard.
 
@@ -58,7 +58,7 @@ Chill FM never collects personal data, browsing history, or analytics. Every pre
 | Screenshot 5 | 1280×800 PNG | `store-assets/screenshots/05-themes-and-privacy.png` | Ready |
 | Small Promo Tile | 440×280 PNG | `store-assets/promo-small-440x280.png` | Ready |
 | Marquee Promo Tile | 1400×560 PNG | `store-assets/promo-marquee-1400x560.png` | Ready |
-| Release Package | `.zip` of `dist/` | `release/chill-fm-v2.0.0-chrome-web-store.zip` | Ready |
+| Release Package | `.zip` of `dist/` | `release/chill-fm-v2.1.0-chrome-web-store.zip` | Ready |
 
 ---
 

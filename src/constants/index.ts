@@ -1,8 +1,8 @@
 export const APP_NAME = 'Chill FM';
 export const APP_TAGLINE = 'Global Radio Studio';
-export const APP_VERSION = '2.0.0';
+export const APP_VERSION = '2.1.0';
 export const APP_DESCRIPTION =
-  'Stream 30,000+ live radio stations worldwide in a calm studio player with persistent background audio.';
+  'Stream 30,000+ live global radio stations in an atmospheric studio player with persistent audio, custom themes, and zero tracking.';
 
 export const API_MIRRORS = [
   'https://de1.api.radio-browser.info/json',
@@ -19,17 +19,18 @@ export const API_RETRY_DELAY = 600;
 export const STORAGE_KEYS = {
   FAVORITES: 'chill_fm_favorites_v2',
   RECENT: 'chill_fm_recent_v2',
+  PRESETS: 'chill_fm_presets_v1',
+  CUSTOM_STATIONS: 'chill_fm_custom_stations_v1',
   RECENT_SEARCHES: 'chill_fm_recent_searches_v1',
   HEALTH: 'chill_fm_health_v1',
   LAST_STATION: 'chill_fm_last_station_v2',
   COUNTRY: 'chill_fm_country',
   VOLUME: 'chill_fm_volume',
   MUTED: 'chill_fm_muted',
-  APPEARANCE: 'chill_fm_appearance_v2',
-  ACCENT: 'chill_fm_accent_v2',
+  THEME_PREFS: 'chill_fm_theme_prefs_v3',
+  USER_PREFS: 'chill_fm_user_prefs_v1',
   LANGUAGE: 'chill_fm_language',
   UI_SOUNDS: 'chill_fm_ui_sounds_v1',
-  SLEEP_TIMER_END: 'chill_fm_sleep_timer_end',
   NOISE_VOLUME: 'chill_fm_noise_volume',
 } as const;
 
@@ -41,8 +42,9 @@ export const CACHE_TTL = {
 
 export const MAX_RECENT_STATIONS = 25;
 export const MAX_FAVORITES = 200;
+export const PRESET_SLOT_COUNT = 5;
 export const DEFAULT_VOLUME = 0.75;
-export const DEFAULT_NOISE_VOLUME = 0.28;
+export const DEFAULT_NOISE_VOLUME = 0.3;
 
 export const MOOD_GENRES = [
   { id: 'lofi', label: 'Lo-Fi', tag: 'lofi' },
@@ -68,6 +70,13 @@ export const SLEEP_TIMER_OPTIONS = [
   { label: '90m', minutes: 90 },
 ] as const;
 
+export const AMBIENT_MODES = [
+  { id: 'off', labelKey: 'ambientOff' },
+  { id: 'brown', labelKey: 'ambientBrown' },
+  { id: 'rain', labelKey: 'ambientRain' },
+  { id: 'vinyl', labelKey: 'ambientVinyl' },
+] as const;
+
 export const AUDIO_MESSAGE_TYPES = {
   PLAY: 'play',
   PAUSE: 'pause',
@@ -81,6 +90,7 @@ export const AUDIO_MESSAGE_TYPES = {
   AUDIO_ERROR: 'audio-error',
   PLAY_NOISE: 'play-noise',
   STOP_NOISE: 'stop-noise',
+  SET_AMBIENT: 'set-ambient',
   NOISE_VOLUME: 'noise-volume',
   SET_SLEEP_TIMER: 'set-sleep-timer',
   MEDIA_NEXT: 'media-next',
@@ -107,5 +117,16 @@ export const HEALTH = {
   },
 } as const;
 
-export const GITHUB_REPO_URL = 'https://github.com/Safeman-nassiry/chill-fm';
-export const GITHUB_ISSUES_URL = 'https://github.com/Safeman-nassiry/chill-fm/issues';
+// Real verified project links only — never placeholder/fake URLs
+export const PROJECT_LINKS = {
+  REPO: 'https://github.com/Safeman-nassiry/chill-fm',
+  RELEASES: 'https://github.com/Safeman-nassiry/chill-fm/releases',
+  BUG_REPORT: 'https://github.com/Safeman-nassiry/chill-fm/issues/new?template=bug_report.yml',
+  FEATURE_REQUEST: 'https://github.com/Safeman-nassiry/chill-fm/issues/new?template=feature_request.yml',
+  ISSUES: 'https://github.com/Safeman-nassiry/chill-fm/issues',
+  PRIVACY: 'https://github.com/Safeman-nassiry/chill-fm/blob/main/docs/PRIVACY_POLICY.md',
+  CONTRIBUTING: 'https://github.com/Safeman-nassiry/chill-fm/blob/main/CONTRIBUTING.md',
+  LICENSE: 'https://github.com/Safeman-nassiry/chill-fm/blob/main/LICENSE',
+  // Set to your live GitHub Sponsors / Ko-fi / BuyMeACoffee URL once enabled
+  SPONSOR_URL: '' as string,
+} as const;

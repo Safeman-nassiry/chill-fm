@@ -1,5 +1,5 @@
 import { AUDIO_MESSAGE_TYPES, DEFAULT_VOLUME, DEFAULT_NOISE_VOLUME } from '@/constants';
-import type { CompactStation, PlaybackStatus, AudioEngineState } from '@/types';
+import type { CompactStation, PlaybackStatus, AudioEngineState, AmbientSoundType } from '@/types';
 
 let audioElement: HTMLAudioElement | null = null;
 let currentUrl: string | null = null;
@@ -12,11 +12,12 @@ let shouldBePlaying = false;
 let reconnectAttempts = 0;
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 
-// Focus Brown-Noise Soundscape (Web Audio API)
+// 3-Mode Focus Soundscape Synthesizer (Brown Noise / Gentle Rain / Warm Vinyl)
 let audioContext: AudioContext | null = null;
 let noiseSource: AudioBufferSourceNode | null = null;
+let noiseFilter: BiquadFilterNode | null = null;
 let noiseGain: GainNode | null = null;
-let noiseEnabled = false;
+let ambientType: AmbientSoundType = 'off';
 let noiseVolume = DEFAULT_NOISE_VOLUME;
 
 // Sleep Timer
@@ -33,7 +34,8 @@ function buildState(): AudioEngineState {
     currentStation,
     volume: audio ? audio.volume : desiredVolume,
     isMuted: audio ? audio.muted : desiredMuted,
-    noiseEnabled,
+    ambientType,
+    noiseEnabled: ambientType !== 'off',
     noiseVolume,
     sleepTimerEnd,
     error: lastError,
@@ -95,15 +97,9 @@ function updateMediaSession(): void {
     navigator.mediaSession.playbackState =
       currentStatus === 'playing' || currentStatus === 'buffering' ? 'playing' : 'paused';
 
-    navigator.mediaSession.setActionHandler('play', () => {
-      resumeAudio();
-    });
-    navigator.mediaSession.setActionHandler('pause', () => {
-      pauseAudio();
-    });
-    navigator.mediaSession.setActionHandler('stop', () => {
-      stopAudio();
-    });
+    navigator.mediaSession.setActionHandler('play', () => resumeAudio());
+    navigator.mediaSession.setActionHandler('pause', () => pauseAudio());
+    navigator.mediaSession.setActionHandler('stop', () => stopAudio());
     navigator.mediaSession.setActionHandler('nexttrack', () => {
       chrome.runtime.sendMessage({ target: 'popup', type: AUDIO_MESSAGE_TYPES.MEDIA_NEXT }).catch(() => {});
     });
@@ -111,7 +107,7 @@ function updateMediaSession(): void {
       chrome.runtime.sendMessage({ target: 'popup', type: AUDIO_MESSAGE_TYPES.MEDIA_PREV }).catch(() => {});
     });
   } catch {
-    // Ignore Media Session errors on unsupported platforms
+    // Ignore unsupported platform errors
   }
 }
 
@@ -147,7 +143,6 @@ function scheduleReconnect(): void {
 
 function getAudio(): HTMLAudioElement {
   if (!audioElement) {
-    // IMPORTANT: Do NOT set crossOrigin = 'anonymous' so non-CORS Icecast/Shoutcast streams play reliably.
     audioElement = new Audio();
     audioElement.preload = 'none';
     audioElement.volume = desiredVolume;
@@ -185,9 +180,7 @@ function getAudio(): HTMLAudioElement {
     });
 
     audioElement.addEventListener('ended', () => {
-      if (shouldBePlaying) {
-        scheduleReconnect();
-      }
+      if (shouldBePlaying) scheduleReconnect();
     });
 
     audioElement.addEventListener('error', () => {
@@ -232,7 +225,6 @@ async function playAudio(
 
   try {
     audio.pause();
-    // Add cache-buster only on reconnect so live streams reconnect cleanly
     const targetSrc = isReconnect
       ? `${url}${url.includes('?') ? '&' : '?'}_cb=${Date.now()}`
       : url;
@@ -245,7 +237,6 @@ async function playAudio(
   } catch (error) {
     if (!shouldBePlaying) return;
     const errMessage = error instanceof Error ? error.message : String(error);
-    // AbortError happens when user quickly switches stations — ignore gracefully
     if (errMessage.includes('AbortError') || errMessage.includes('interrupted by a new load')) {
       return;
     }
@@ -259,7 +250,6 @@ function pauseAudio(): void {
   clearReconnectTimer();
   const audio = getAudio();
   audio.pause();
-  // Release network stream cleanly so paused radio does not buffer silently
   audio.removeAttribute('src');
   audio.load();
   currentStatus = 'paused';
@@ -314,7 +304,7 @@ function unmuteAudio(): void {
   broadcastState();
 }
 
-// ─── Focus Ambient Brown Noise (Web Audio API) ───────────────────────────
+// ─── 3-Mode Focus Ambient Soundscape Synthesizer ─────────────────────────
 
 function getAudioContext(): AudioContext {
   if (!audioContext) {
@@ -323,72 +313,123 @@ function getAudioContext(): AudioContext {
   return audioContext;
 }
 
-function createBrownNoiseBuffer(ctx: AudioContext): AudioBuffer {
+function createSoundscapeBuffer(ctx: AudioContext, mode: Exclude<AmbientSoundType, 'off'>): AudioBuffer {
   const sampleRate = ctx.sampleRate;
   const duration = 6;
-  const bufferSize = sampleRate * duration;
-  const buffer = ctx.createBuffer(1, bufferSize, sampleRate);
+  const size = sampleRate * duration;
+  const buffer = ctx.createBuffer(1, size, sampleRate);
   const data = buffer.getChannelData(0);
 
-  let lastOut = 0;
-  for (let i = 0; i < bufferSize; i++) {
-    const white = Math.random() * 2 - 1;
-    lastOut = (lastOut + 0.02 * white) / 1.02;
-    data[i] = Math.max(-1, Math.min(1, lastOut * 3.2));
+  if (mode === 'brown') {
+    let lastOut = 0;
+    for (let i = 0; i < size; i++) {
+      const white = Math.random() * 2 - 1;
+      lastOut = (lastOut + 0.02 * white) / 1.02;
+      data[i] = Math.max(-1, Math.min(1, lastOut * 3.1));
+    }
+  } else if (mode === 'rain') {
+    // Soft pink-weighted rainfall with subtle droplet modulation
+    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+    for (let i = 0; i < size; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.99886 * b0 + white * 0.0555179;
+      b1 = 0.99332 * b1 + white * 0.0750759;
+      b2 = 0.96900 * b2 + white * 0.1538520;
+      b3 = 0.86650 * b3 + white * 0.3104856;
+      b4 = 0.55000 * b4 + white * 0.5329522;
+      b5 = -0.7616 * b5 - white * 0.0168980;
+      const pink = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.05;
+      b6 = white * 0.115926;
+      const drop = Math.random() < 0.0005 ? (Math.random() - 0.5) * 0.35 : 0;
+      data[i] = Math.max(-1, Math.min(1, pink + drop));
+    }
+  } else {
+    // Cozy warm vinyl surface hiss + gentle analog micro-crackles
+    let lp = 0;
+    for (let i = 0; i < size; i++) {
+      const white = Math.random() * 2 - 1;
+      lp = lp * 0.94 + white * 0.06;
+      const crackle = Math.random() < 0.00045 ? (Math.random() * 2 - 1) * 0.52 : 0;
+      data[i] = Math.max(-1, Math.min(1, lp * 0.45 + crackle));
+    }
   }
+
   return buffer;
 }
 
-async function playNoise(vol?: number): Promise<void> {
+function stopAmbientInternal(broadcast = true): void {
+  if (noiseSource) {
+    try {
+      const ctx = getAudioContext();
+      if (noiseGain) {
+        noiseGain.gain.setValueAtTime(noiseGain.gain.value, ctx.currentTime);
+        noiseGain.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.22);
+      }
+      noiseSource.stop(ctx.currentTime + 0.25);
+    } catch {
+      // Already stopped
+    }
+    noiseSource = null;
+    noiseFilter = null;
+    noiseGain = null;
+  }
+  ambientType = 'off';
+  if (broadcast) broadcastState();
+}
+
+async function setAmbientMode(mode: AmbientSoundType, vol?: number): Promise<void> {
   if (typeof vol === 'number') {
     noiseVolume = Math.max(0, Math.min(1, vol));
   }
+  if (mode === 'off') {
+    stopAmbientInternal(true);
+    return;
+  }
+
   const ctx = getAudioContext();
   if (ctx.state === 'suspended') {
     await ctx.resume();
   }
-  stopNoise(false);
+  stopAmbientInternal(false);
 
   noiseSource = ctx.createBufferSource();
-  noiseSource.buffer = createBrownNoiseBuffer(ctx);
+  noiseSource.buffer = createSoundscapeBuffer(ctx, mode);
   noiseSource.loop = true;
 
-  noiseGain = ctx.createGain();
-  noiseGain.gain.setValueAtTime(0, ctx.currentTime);
-  noiseGain.gain.linearRampToValueAtTime(noiseVolume * 0.45, ctx.currentTime + 0.4);
+  noiseFilter = ctx.createBiquadFilter();
+  if (mode === 'rain') {
+    noiseFilter.type = 'lowpass';
+    noiseFilter.frequency.value = 1850;
+  } else if (mode === 'vinyl') {
+    noiseFilter.type = 'bandpass';
+    noiseFilter.frequency.value = 2100;
+    noiseFilter.Q.value = 0.6;
+  } else {
+    noiseFilter.type = 'lowpass';
+    noiseFilter.frequency.value = 650;
+  }
 
-  noiseSource.connect(noiseGain);
+  noiseGain = ctx.createGain();
+  const targetGain = noiseVolume * (mode === 'vinyl' ? 0.55 : 0.44);
+  noiseGain.gain.setValueAtTime(0, ctx.currentTime);
+  noiseGain.gain.linearRampToValueAtTime(targetGain, ctx.currentTime + 0.35);
+
+  noiseSource.connect(noiseFilter);
+  noiseFilter.connect(noiseGain);
   noiseGain.connect(ctx.destination);
   noiseSource.start();
-  noiseEnabled = true;
+
+  ambientType = mode;
   broadcastState();
 }
 
 function setNoiseVolume(vol: number): void {
   noiseVolume = Math.max(0, Math.min(1, vol));
   if (noiseGain && audioContext) {
-    noiseGain.gain.setTargetAtTime(noiseVolume * 0.45, audioContext.currentTime, 0.08);
+    const mult = ambientType === 'vinyl' ? 0.55 : 0.44;
+    noiseGain.gain.setTargetAtTime(noiseVolume * mult, audioContext.currentTime, 0.08);
   }
   broadcastState();
-}
-
-function stopNoise(broadcast = true): void {
-  if (noiseSource) {
-    try {
-      const ctx = getAudioContext();
-      if (noiseGain) {
-        noiseGain.gain.setValueAtTime(noiseGain.gain.value, ctx.currentTime);
-        noiseGain.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.25);
-      }
-      noiseSource.stop(ctx.currentTime + 0.28);
-    } catch {
-      // Already stopped
-    }
-    noiseSource = null;
-    noiseGain = null;
-  }
-  noiseEnabled = false;
-  if (broadcast) broadcastState();
 }
 
 // ─── Sleep Timer with Gentle Fade-Out ────────────────────────────────────
@@ -417,7 +458,7 @@ function setSleepTimer(minutes: number | null): void {
         if (step >= steps) {
           clearInterval(fadeInterval);
           pauseAudio();
-          stopNoise(false);
+          stopAmbientInternal(false);
           audio.volume = desiredVolume;
           clearSleepTimer();
           broadcastState();
@@ -428,7 +469,6 @@ function setSleepTimer(minutes: number | null): void {
   broadcastState();
 }
 
-// Automatic recovery when network comes back online
 window.addEventListener('online', () => {
   if (shouldBePlaying && currentUrl && currentStatus !== 'playing') {
     reconnectAttempts = 0;
@@ -453,9 +493,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       case AUDIO_MESSAGE_TYPES.PLAY:
         if (typeof message.volume === 'number') desiredVolume = message.volume;
         if (typeof message.isMuted === 'boolean') desiredMuted = message.isMuted;
-        if (message.url) {
-          playAudio(message.url, message.station);
-        }
+        if (message.url) playAudio(message.url, message.station);
         sendResponse({ success: true });
         break;
       case AUDIO_MESSAGE_TYPES.PAUSE:
@@ -486,11 +524,15 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         sendResponse(buildState());
         break;
       case AUDIO_MESSAGE_TYPES.PLAY_NOISE:
-        playNoise(message.volume);
+        setAmbientMode('brown', message.volume);
         sendResponse({ success: true });
         break;
       case AUDIO_MESSAGE_TYPES.STOP_NOISE:
-        stopNoise(true);
+        stopAmbientInternal(true);
+        sendResponse({ success: true });
+        break;
+      case AUDIO_MESSAGE_TYPES.SET_AMBIENT:
+        setAmbientMode((message.mode as AmbientSoundType) ?? 'off', message.volume);
         sendResponse({ success: true });
         break;
       case AUDIO_MESSAGE_TYPES.NOISE_VOLUME:
@@ -512,9 +554,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   return true;
 });
 
-// Keep service worker responsive while audio or ambient noise is active
 setInterval(() => {
-  if (shouldBePlaying || noiseEnabled) {
+  if (shouldBePlaying || ambientType !== 'off') {
     chrome.runtime.sendMessage({ target: 'background', type: AUDIO_MESSAGE_TYPES.PING }).catch(() => {});
   }
 }, 25000);

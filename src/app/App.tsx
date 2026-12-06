@@ -7,7 +7,7 @@ import { DiscoverView } from '@/components/views/DiscoverView';
 import { SearchView } from '@/components/views/SearchView';
 import { LibraryView } from '@/components/views/LibraryView';
 import { CountryModal } from '@/components/modals/CountryModal';
-import { SettingsDrawer } from '@/components/settings/SettingsDrawer';
+import { SettingsDrawer, type SettingsRoute } from '@/components/settings/SettingsDrawer';
 import { OfflineStrip } from '@/components/shared/StateBlocks';
 import { usePlayer } from '@/hooks/usePlayer';
 import { useStations } from '@/hooks/useStations';
@@ -22,6 +22,7 @@ import type { NavTab } from '@/types';
 export function App() {
   const [activeTab, setActiveTab] = useState<NavTab>('tuner');
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [settingsInitialRoute, setSettingsInitialRoute] = useState<SettingsRoute>('hub');
   const [isCountryModalOpen, setIsCountryModalOpen] = useState(false);
   const [searchFocusCount, setSearchFocusCount] = useState(0);
   const [isSurpriseLoading, setIsSurpriseLoading] = useState(false);
@@ -45,14 +46,12 @@ export function App() {
     toggleMute,
   } = usePlayer();
 
-  // Keep default queue populated from active region/top stations so Next/Prev always works immediately
   useEffect(() => {
     if (stations.length > 0 && queue.length === 0) {
       setQueue(stations);
     }
   }, [stations, queue.length, setQueue]);
 
-  // Periodically unblock expired station health blocks
   useEffect(() => {
     HealthStorage.unblockExpired().catch(() => {});
   }, [selectedCountry]);
@@ -61,6 +60,11 @@ export function App() {
     if (!selectedCountry) return null;
     return countries.find((c) => c.name === selectedCountry)?.iso_3166_1 ?? null;
   }, [selectedCountry, countries]);
+
+  const openSettingsAt = useCallback((route: SettingsRoute) => {
+    setSettingsInitialRoute(route);
+    setIsSettingsOpen(true);
+  }, []);
 
   const handleSurpriseMe = useCallback(async () => {
     setIsSurpriseLoading(true);
@@ -99,6 +103,7 @@ export function App() {
     onVolumeDown: () => setVolume(Math.max(0, volume - 0.08)),
     onMute: toggleMute,
     onSearch: () => {
+      setIsSettingsOpen(false);
       setActiveTab('search');
       setSearchFocusCount((c) => c + 1);
     },
@@ -112,23 +117,24 @@ export function App() {
 
   return (
     <div
-      className="flex h-full w-full flex-col overflow-hidden"
-      style={{ backgroundColor: 'var(--chill-bg)', color: 'var(--chill-text)' }}
+      className="studio-canvas studio-grain flex h-full w-full flex-col overflow-hidden"
+      style={{ color: 'var(--chill-text)' }}
     >
       <TopHeader
         selectedCountry={selectedCountry}
         selectedCountryCode={selectedCountryCode}
         onCountryOpen={() => setIsCountryModalOpen(true)}
-        onSettingsOpen={() => setIsSettingsOpen(true)}
+        onThemesOpen={() => openSettingsAt('appearance')}
+        onSettingsOpen={() => openSettingsAt('hub')}
       />
 
       <OfflineStrip isOffline={!isOnline} />
 
-      <main className="flex flex-1 flex-col overflow-hidden">
+      <main className="relative z-10 flex flex-1 flex-col overflow-hidden">
         {activeTab === 'tuner' && (
           <TunerView
             onSurpriseMe={handleSurpriseMe}
-            onExploreClick={() => setActiveTab('discover')}
+            onOpenCustomStream={() => openSettingsAt('discovery')}
             isSurpriseLoading={isSurpriseLoading}
           />
         )}
@@ -148,7 +154,10 @@ export function App() {
         )}
 
         {activeTab === 'library' && (
-          <LibraryView onExploreClick={() => setActiveTab('discover')} />
+          <LibraryView
+            onExploreClick={() => setActiveTab('discover')}
+            onAddCustomClick={() => openSettingsAt('discovery')}
+          />
         )}
       </main>
 
@@ -182,7 +191,13 @@ export function App() {
         onSelect={handleSelectCountry}
       />
 
-      <SettingsDrawer isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
+      <SettingsDrawer
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        selectedCountry={selectedCountry}
+        onOpenCountryModal={() => setIsCountryModalOpen(true)}
+        initialRoute={settingsInitialRoute}
+      />
     </div>
   );
 }

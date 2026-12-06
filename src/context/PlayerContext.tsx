@@ -2,14 +2,31 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef, type ReactNode } from 'react';
 import { audioService } from '@/services/audioService';
 import { clickStation, getBestStreamUrl } from '@/services/radioApi';
-import { HealthStorage, RecentStorage, SettingsStorage } from '@/storage/chromeStorage';
+import {
+  CustomStationsStorage,
+  DEFAULT_USER_PREFS,
+  HealthStorage,
+  PresetsStorage,
+  RecentStorage,
+  SettingsStorage,
+} from '@/storage/chromeStorage';
 import { soundManager } from '@/services/soundManager';
-import { DEFAULT_VOLUME, DEFAULT_NOISE_VOLUME } from '@/constants';
-import { toCompactStation, type AudioEngineState, type CompactStation, type Station } from '@/types';
+import { DEFAULT_VOLUME, DEFAULT_NOISE_VOLUME, PRESET_SLOT_COUNT } from '@/constants';
+import {
+  toCompactStation,
+  type AmbientSoundType,
+  type AudioEngineState,
+  type CompactStation,
+  type Station,
+  type UserPreferences,
+} from '@/types';
 
 interface PlayerContextValue extends AudioEngineState {
   isLoading: boolean;
   recentStations: CompactStation[];
+  presets: (CompactStation | null)[];
+  customStations: CompactStation[];
+  userPrefs: UserPreferences;
   queue: CompactStation[];
   setQueue: (stations: (Station | CompactStation)[]) => void;
   playStation: (station: Station | CompactStation, newQueue?: (Station | CompactStation)[]) => Promise<void>;
@@ -19,11 +36,18 @@ interface PlayerContextValue extends AudioEngineState {
   stop: () => Promise<void>;
   nextStation: () => Promise<void>;
   previousStation: () => Promise<void>;
+  tuneByRatio: (ratio: number) => Promise<void>;
   setVolume: (volume: number) => Promise<void>;
   toggleMute: () => Promise<void>;
-  toggleNoise: () => Promise<void>;
+  setAmbientType: (mode: AmbientSoundType) => Promise<void>;
+  cycleAmbient: () => Promise<void>;
   setNoiseVolume: (volume: number) => Promise<void>;
   setSleepTimer: (minutes: number | null) => Promise<void>;
+  pinPreset: (index: number, station?: CompactStation | null) => Promise<void>;
+  playPreset: (index: number) => Promise<void>;
+  addCustomStation: (input: { name: string; url: string; tags?: string; country?: string }) => Promise<void>;
+  removeCustomStation: (stationuuid: string) => Promise<void>;
+  updateUserPrefs: (patch: Partial<UserPreferences>) => Promise<void>;
   clearError: () => void;
   clearRecent: () => Promise<void>;
 }
@@ -38,6 +62,7 @@ const INITIAL_STATE: AudioEngineState = {
   currentStation: null,
   volume: DEFAULT_VOLUME,
   isMuted: false,
+  ambientType: 'off',
   noiseEnabled: false,
   noiseVolume: DEFAULT_NOISE_VOLUME,
   sleepTimerEnd: null,
@@ -47,6 +72,9 @@ const INITIAL_STATE: AudioEngineState = {
 export function PlayerProvider({ children }: { children: ReactNode }) {
   const [engineState, setEngineState] = useState<AudioEngineState>(INITIAL_STATE);
   const [recentStations, setRecentStations] = useState<CompactStation[]>([]);
+  const [presets, setPresets] = useState<(CompactStation | null)[]>(Array(PRESET_SLOT_COUNT).fill(null));
+  const [customStations, setCustomStations] = useState<CompactStation[]>([]);
+  const [userPrefs, setUserPrefs] = useState<UserPreferences>(DEFAULT_USER_PREFS);
   const [queue, setQueueState] = useState<CompactStation[]>([]);
 
   const queueRef = useRef<CompactStation[]>([]);
@@ -54,77 +82,13 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const playStartTimeRef = useRef<number | null>(null);
   const volumeRef = useRef(DEFAULT_VOLUME);
   const mutedRef = useRef(false);
+  const userPrefsRef = useRef<UserPreferences>(DEFAULT_USER_PREFS);
+  const autoSkipCountRef = useRef(0);
 
   const setQueue = useCallback((stations: (Station | CompactStation)[]) => {
     const compact = stations.map(toCompactStation);
     queueRef.current = compact;
     setQueueState(compact);
-  }, []);
-
-  // Hydrate initial audio state, recent stations, and UI sound preference
-  useEffect(() => {
-    let mounted = true;
-    audioService.setupMessageListener();
-
-    Promise.all([
-      audioService.getState(),
-      RecentStorage.getAll(),
-      SettingsStorage.getUiSounds(),
-    ]).then(([state, recents, uiSounds]) => {
-      if (!mounted) return;
-      soundManager.setMuted(!uiSounds);
-      setEngineState(state);
-      currentStationRef.current = state.currentStation;
-      volumeRef.current = state.volume;
-      mutedRef.current = state.isMuted;
-      setRecentStations(recents);
-    });
-
-    const unsubState = audioService.subscribe((newState) => {
-      if (!mounted) return;
-      setEngineState(newState);
-      if (newState.currentStation) {
-        currentStationRef.current = newState.currentStation;
-      }
-      volumeRef.current = newState.volume;
-      mutedRef.current = newState.isMuted;
-
-      if (newState.status === 'playing' && playStartTimeRef.current && currentStationRef.current) {
-        const elapsed = Date.now() - playStartTimeRef.current;
-        if (elapsed >= 2000) {
-          HealthStorage.recordSuccess(currentStationRef.current.stationuuid, Math.max(elapsed, 10000)).catch(() => {});
-          playStartTimeRef.current = null;
-        }
-      }
-    });
-
-    const unsubError = audioService.onError((errMsg, stationuuid) => {
-      if (!mounted) return;
-      setEngineState((prev) => ({
-        ...prev,
-        status: 'error',
-        isPlaying: false,
-        isBuffering: false,
-        error: errMsg,
-      }));
-      soundManager.play('error');
-
-      const uuid = stationuuid ?? currentStationRef.current?.stationuuid;
-      if (uuid) {
-        let reason: 'timeout' | 'audio_decode' | 'network' | 'unknown' = 'unknown';
-        const lower = errMsg.toLowerCase();
-        if (lower.includes('timeout') || lower.includes('abort')) reason = 'timeout';
-        else if (lower.includes('decode') || lower.includes('unsupported')) reason = 'audio_decode';
-        else if (lower.includes('network') || lower.includes('connection')) reason = 'network';
-        HealthStorage.recordFailure(uuid, reason).catch(() => {});
-      }
-    });
-
-    return () => {
-      mounted = false;
-      unsubState();
-      unsubError();
-    };
   }, []);
 
   const playStation = useCallback(
@@ -151,8 +115,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       setRecentStations(updatedRecents);
       await SettingsStorage.setLastStation(compact);
 
-      // Register click asynchronously (non-blocking)
-      clickStation(compact.stationuuid).catch(() => {});
+      if (!compact.isCustom) {
+        clickStation(compact.stationuuid).catch(() => {});
+      }
 
       try {
         await audioService.play(
@@ -170,11 +135,143 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
           isBuffering: false,
           error: message,
         }));
-        HealthStorage.recordFailure(compact.stationuuid, 'unknown').catch(() => {});
+        if (!compact.isCustom) {
+          HealthStorage.recordFailure(compact.stationuuid, 'unknown').catch(() => {});
+        }
       }
     },
     [setQueue]
   );
+
+  const nextStation = useCallback(async () => {
+    const list = queueRef.current;
+    if (list.length === 0) return;
+    const currentId = currentStationRef.current?.stationuuid;
+    const idx = currentId ? list.findIndex((s) => s.stationuuid === currentId) : -1;
+    const next = list[(idx + 1) % list.length];
+    if (next) await playStation(next);
+  }, [playStation]);
+
+  const previousStation = useCallback(async () => {
+    const list = queueRef.current;
+    if (list.length === 0) return;
+    const currentId = currentStationRef.current?.stationuuid;
+    const idx = currentId ? list.findIndex((s) => s.stationuuid === currentId) : 0;
+    const prev = list[(idx - 1 + list.length) % list.length];
+    if (prev) await playStation(prev);
+  }, [playStation]);
+
+  const tuneByRatio = useCallback(
+    async (ratio: number) => {
+      const list = queueRef.current;
+      if (list.length === 0) return;
+      const clamped = Math.max(0, Math.min(0.9999, ratio));
+      const idx = Math.floor(clamped * Math.min(list.length, 40));
+      const picked = list[idx];
+      if (picked && picked.stationuuid !== currentStationRef.current?.stationuuid) {
+        await playStation(picked);
+      }
+    },
+    [playStation]
+  );
+
+  // Hydrate initial audio state, recents, presets, custom stations & user preferences
+  useEffect(() => {
+    let mounted = true;
+    audioService.setupMessageListener();
+
+    Promise.all([
+      audioService.getState(),
+      RecentStorage.getAll(),
+      PresetsStorage.getAll(),
+      CustomStationsStorage.getAll(),
+      SettingsStorage.getUserPrefs(),
+    ]).then(([state, recents, savedPresets, savedCustom, savedPrefs]) => {
+      if (!mounted) return;
+      soundManager.setMuted(!savedPrefs.uiSounds);
+      setEngineState(state);
+      currentStationRef.current = state.currentStation;
+      volumeRef.current = state.volume;
+      mutedRef.current = state.isMuted;
+      setRecentStations(recents);
+      setPresets(savedPresets);
+      setCustomStations(savedCustom);
+      setUserPrefs(savedPrefs);
+      userPrefsRef.current = savedPrefs;
+    });
+
+    const unsubState = audioService.subscribe((newState) => {
+      if (!mounted) return;
+      setEngineState(newState);
+      if (newState.currentStation) {
+        currentStationRef.current = newState.currentStation;
+      }
+      volumeRef.current = newState.volume;
+      mutedRef.current = newState.isMuted;
+
+      if (newState.status === 'playing') {
+        autoSkipCountRef.current = 0;
+        if (playStartTimeRef.current && currentStationRef.current && !currentStationRef.current.isCustom) {
+          const elapsed = Date.now() - playStartTimeRef.current;
+          if (elapsed >= 2000) {
+            HealthStorage.recordSuccess(currentStationRef.current.stationuuid, Math.max(elapsed, 10000)).catch(() => {});
+            playStartTimeRef.current = null;
+          }
+        }
+      }
+    });
+
+    const unsubError = audioService.onError((errMsg, stationuuid) => {
+      if (!mounted) return;
+      setEngineState((prev) => ({
+        ...prev,
+        status: 'error',
+        isPlaying: false,
+        isBuffering: false,
+        error: errMsg,
+      }));
+      soundManager.play('error');
+
+      const uuid = stationuuid ?? currentStationRef.current?.stationuuid;
+      const isCustom = currentStationRef.current?.isCustom;
+      if (uuid && !isCustom) {
+        let reason: 'timeout' | 'audio_decode' | 'network' | 'unknown' = 'unknown';
+        const lower = errMsg.toLowerCase();
+        if (lower.includes('timeout') || lower.includes('abort')) reason = 'timeout';
+        else if (lower.includes('decode') || lower.includes('unsupported')) reason = 'audio_decode';
+        else if (lower.includes('network') || lower.includes('connection')) reason = 'network';
+        HealthStorage.recordFailure(uuid, reason).catch(() => {});
+      }
+
+      // Smart Auto-Skip if enabled and not an intentional QA/custom station test
+      if (
+        userPrefsRef.current.autoSkipBroken &&
+        !isCustom &&
+        uuid &&
+        !uuid.startsWith('qa-') &&
+        queueRef.current.length > 1 &&
+        autoSkipCountRef.current < 2
+      ) {
+        autoSkipCountRef.current++;
+        setTimeout(() => {
+          if (mounted) nextStation();
+        }, 1400);
+      }
+    });
+
+    return () => {
+      mounted = false;
+      unsubState();
+      unsubError();
+    };
+  }, [nextStation]);
+
+  useEffect(() => {
+    return audioService.onMediaNavigation((dir) => {
+      if (dir === 'next') nextStation();
+      else previousStation();
+    });
+  }, [nextStation, previousStation]);
 
   const pause = useCallback(async () => {
     soundManager.play('pause');
@@ -237,32 +334,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     [engineState.isPlaying, engineState.status, engineState.currentStation, pause, playStation, resume]
   );
 
-  const nextStation = useCallback(async () => {
-    const list = queueRef.current;
-    if (list.length === 0) return;
-    const currentId = currentStationRef.current?.stationuuid;
-    const idx = currentId ? list.findIndex((s) => s.stationuuid === currentId) : -1;
-    const next = list[(idx + 1) % list.length];
-    if (next) await playStation(next);
-  }, [playStation]);
-
-  const previousStation = useCallback(async () => {
-    const list = queueRef.current;
-    if (list.length === 0) return;
-    const currentId = currentStationRef.current?.stationuuid;
-    const idx = currentId ? list.findIndex((s) => s.stationuuid === currentId) : 0;
-    const prev = list[(idx - 1 + list.length) % list.length];
-    if (prev) await playStation(prev);
-  }, [playStation]);
-
-  // Listen for OS Media Session next/prev hardware keys
-  useEffect(() => {
-    return audioService.onMediaNavigation((dir) => {
-      if (dir === 'next') nextStation();
-      else previousStation();
-    });
-  }, [nextStation, previousStation]);
-
   const setVolume = useCallback(async (volume: number) => {
     const clamped = Math.max(0, Math.min(1, volume));
     volumeRef.current = clamped;
@@ -284,15 +355,20 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     await SettingsStorage.setMuted(nextMuted);
   }, []);
 
-  const toggleNoise = useCallback(async () => {
-    if (engineState.noiseEnabled) {
-      await audioService.stopNoise();
-      setEngineState((prev) => ({ ...prev, noiseEnabled: false }));
-    } else {
-      await audioService.playNoise(engineState.noiseVolume);
-      setEngineState((prev) => ({ ...prev, noiseEnabled: true }));
-    }
-  }, [engineState.noiseEnabled, engineState.noiseVolume]);
+  const setAmbientType = useCallback(
+    async (mode: AmbientSoundType) => {
+      setEngineState((prev) => ({ ...prev, ambientType: mode, noiseEnabled: mode !== 'off' }));
+      await audioService.setAmbient(mode, engineState.noiseVolume);
+    },
+    [engineState.noiseVolume]
+  );
+
+  const cycleAmbient = useCallback(async () => {
+    const order: AmbientSoundType[] = ['off', 'brown', 'rain', 'vinyl'];
+    const idx = order.indexOf(engineState.ambientType);
+    const next = order[(idx + 1) % order.length];
+    await setAmbientType(next);
+  }, [engineState.ambientType, setAmbientType]);
 
   const setNoiseVolume = useCallback(async (volume: number) => {
     const clamped = Math.max(0, Math.min(1, volume));
@@ -307,6 +383,46 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       ...prev,
       sleepTimerEnd: minutes ? Date.now() + minutes * 60 * 1000 : null,
     }));
+  }, []);
+
+  const pinPreset = useCallback(async (index: number, station?: CompactStation | null) => {
+    const target = station === undefined ? currentStationRef.current : station;
+    const updated = await PresetsStorage.setSlot(index, target ?? null);
+    setPresets(updated);
+    soundManager.play(target ? 'favoriteAdd' : 'favoriteRemove');
+  }, []);
+
+  const playPreset = useCallback(
+    async (index: number) => {
+      const slot = presets[index];
+      if (slot) {
+        await playStation(slot);
+      } else if (currentStationRef.current) {
+        await pinPreset(index, currentStationRef.current);
+      }
+    },
+    [presets, playStation, pinPreset]
+  );
+
+  const addCustomStation = useCallback(
+    async (input: { name: string; url: string; tags?: string; country?: string }) => {
+      const updated = await CustomStationsStorage.add(input);
+      setCustomStations(updated);
+    },
+    []
+  );
+
+  const removeCustomStation = useCallback(async (stationuuid: string) => {
+    const updated = await CustomStationsStorage.remove(stationuuid);
+    setCustomStations(updated);
+  }, []);
+
+  const updateUserPrefs = useCallback(async (patch: Partial<UserPreferences>) => {
+    const next = { ...userPrefsRef.current, ...patch };
+    userPrefsRef.current = next;
+    setUserPrefs(next);
+    soundManager.setMuted(!next.uiSounds);
+    await SettingsStorage.setUserPrefs(next);
   }, []);
 
   const clearError = useCallback(() => {
@@ -326,6 +442,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     ...engineState,
     isLoading: engineState.status === 'loading' || engineState.status === 'buffering',
     recentStations,
+    presets,
+    customStations,
+    userPrefs,
     queue,
     setQueue,
     playStation,
@@ -335,11 +454,18 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     stop,
     nextStation,
     previousStation,
+    tuneByRatio,
     setVolume,
     toggleMute,
-    toggleNoise,
+    setAmbientType,
+    cycleAmbient,
     setNoiseVolume,
     setSleepTimer,
+    pinPreset,
+    playPreset,
+    addCustomStation,
+    removeCustomStation,
+    updateUserPrefs,
     clearError,
     clearRecent,
   };
@@ -349,8 +475,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
 export function usePlayerContext(): PlayerContextValue {
   const ctx = useContext(PlayerContext);
-  if (!ctx) {
-    throw new Error('usePlayerContext must be used within a PlayerProvider');
-  }
+  if (!ctx) throw new Error('usePlayerContext must be used within a PlayerProvider');
   return ctx;
 }

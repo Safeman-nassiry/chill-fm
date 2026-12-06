@@ -1,11 +1,11 @@
-# Real-World Chrome QA & Validation Report — Chill FM v2.0.0
+# Real-World Chrome QA & Validation Report — Chill FM v2.1.0
 
 **Test Environment:**
 - **Browser:** Real Google Chrome `158.0.8127.88` (Windows, unpacked MV3 extension via Chrome DevTools Protocol `Extensions.loadUnpacked`)
-- **Extension ID (local unpacked):** `hkpocmkekdjhekfkjkbaiaachcjfmncj`
-- **Build Under Test:** Production `dist/` (`chill-fm@2.0.0`, Manifest V3)
+- **Popup Viewport Verified:** `440 × 600 px` (zero vertical scrolling verified: `DocOverflowY=false`, `MainOverflowY=false`, `VolumeBottom=518px`, `NavBottom=590px`)
+- **Build Under Test:** Production `dist/` (`chill-fm@2.1.0`, Manifest V3)
 - **Automated Compliance Suite:** `npm test` (5/5 passed), `npm run lint` (0 errors, 0 warnings), `npm run typecheck` (0 errors)
-- **End-to-End Real Chrome Suite:** `node scripts/qa-real-chrome.mjs` (**13/13 passed**)
+- **End-to-End Real Chrome Suite:** `node scripts/qa-real-chrome.mjs` (**10/10 passed**)
 
 ---
 

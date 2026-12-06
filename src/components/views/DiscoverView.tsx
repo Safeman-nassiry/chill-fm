@@ -46,20 +46,19 @@ export function DiscoverView({
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      {/* Quick Action Cards */}
-      <div className="grid grid-cols-2 gap-2 px-3 pt-2.5 pb-2 shrink-0">
+      {/* Bento Discovery Cards */}
+      <div className="grid grid-cols-2 gap-2 px-4 pt-1.5 pb-2 shrink-0">
         <button
           type="button"
           onClick={onSurpriseMe}
           disabled={isSurpriseLoading}
-          className="flex items-center gap-2.5 rounded-2xl p-2.5 text-left transition-transform active:scale-[0.98] border"
+          className="glass-panel flex items-center gap-2.5 rounded-2xl p-2.5 text-left transition-transform active:scale-[0.98]"
           style={{
             background: 'linear-gradient(135deg, var(--chill-accent-soft), var(--chill-surface))',
-            borderColor: 'var(--chill-accent-soft)',
           }}
         >
           <div
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
             style={{ backgroundColor: 'var(--chill-accent)', color: 'var(--chill-accent-fg)' }}
           >
             {isSurpriseLoading ? (
@@ -69,7 +68,7 @@ export function DiscoverView({
             )}
           </div>
           <div className="min-w-0">
-            <div className="text-xs font-bold truncate" style={{ color: 'var(--chill-text)' }}>
+            <div className="text-xs font-extrabold truncate" style={{ color: 'var(--chill-text)' }}>
               {t('surpriseMe')}
             </div>
             <div className="text-[10px] truncate" style={{ color: 'var(--chill-text-muted)' }}>
@@ -81,20 +80,16 @@ export function DiscoverView({
         <button
           type="button"
           onClick={onCountryOpen}
-          className="flex items-center gap-2.5 rounded-2xl p-2.5 text-left transition-colors hover:bg-[var(--chill-surface-hover)] border"
-          style={{
-            backgroundColor: 'var(--chill-surface)',
-            borderColor: 'var(--chill-border)',
-          }}
+          className="glass-panel flex items-center gap-2.5 rounded-2xl p-2.5 text-left transition-colors hover:bg-[var(--chill-surface-hover)]"
         >
           <div
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-sm"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm"
             style={{ backgroundColor: 'var(--chill-surface-soft)', color: 'var(--chill-live)' }}
           >
             {selectedCountryCode ? countryCodeToFlag(selectedCountryCode) : <Globe className="h-4 w-4" />}
           </div>
           <div className="min-w-0">
-            <div className="text-xs font-bold truncate" style={{ color: 'var(--chill-text)' }}>
+            <div className="text-xs font-extrabold truncate" style={{ color: 'var(--chill-text)' }}>
               {selectedCountry || t('allCountries')}
             </div>
             <div className="text-[10px] truncate" style={{ color: 'var(--chill-text-muted)' }}>
@@ -104,16 +99,24 @@ export function DiscoverView({
         </button>
       </div>
 
-      {/* Horizontal Scrollable Mood & Genre Pills */}
-      <div className="flex items-center gap-1.5 overflow-x-auto px-3 pb-2.5 no-scrollbar shrink-0">
+      {/* Mood & Genre Pills */}
+      <div className="flex items-center gap-1.5 overflow-x-auto px-4 pb-2 no-scrollbar shrink-0">
         <button
           type="button"
           onClick={() => setActiveFilter('top')}
-          className="inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-semibold transition-all"
+          className="inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold transition-all border"
           style={
             activeFilter === 'top'
-              ? { backgroundColor: 'var(--chill-accent)', color: 'var(--chill-accent-fg)' }
-              : { backgroundColor: 'var(--chill-surface)', color: 'var(--chill-text-muted)' }
+              ? {
+                  backgroundColor: 'var(--chill-accent)',
+                  borderColor: 'var(--chill-accent)',
+                  color: 'var(--chill-accent-fg)',
+                }
+              : {
+                  backgroundColor: 'var(--chill-surface)',
+                  borderColor: 'var(--chill-border)',
+                  color: 'var(--chill-text-muted)',
+                }
           }
         >
           <Sparkles className="h-3 w-3" />
@@ -123,11 +126,19 @@ export function DiscoverView({
         <button
           type="button"
           onClick={() => setActiveFilter('trending')}
-          className="inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-semibold transition-all"
+          className="inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold transition-all border"
           style={
             activeFilter === 'trending'
-              ? { backgroundColor: 'var(--chill-accent)', color: 'var(--chill-accent-fg)' }
-              : { backgroundColor: 'var(--chill-surface)', color: 'var(--chill-text-muted)' }
+              ? {
+                  backgroundColor: 'var(--chill-accent)',
+                  borderColor: 'var(--chill-accent)',
+                  color: 'var(--chill-accent-fg)',
+                }
+              : {
+                  backgroundColor: 'var(--chill-surface)',
+                  borderColor: 'var(--chill-border)',
+                  color: 'var(--chill-text-muted)',
+                }
           }
         >
           <Flame className="h-3 w-3" />
@@ -141,11 +152,19 @@ export function DiscoverView({
               key={genre.id}
               type="button"
               onClick={() => setActiveFilter(genre.tag)}
-              className="shrink-0 rounded-full px-3 py-1.5 text-[11px] font-semibold transition-all"
+              className="shrink-0 rounded-full px-3 py-1.5 text-[11px] font-bold transition-all border"
               style={
                 isSelected
-                  ? { backgroundColor: 'var(--chill-accent)', color: 'var(--chill-accent-fg)' }
-                  : { backgroundColor: 'var(--chill-surface)', color: 'var(--chill-text-muted)' }
+                  ? {
+                      backgroundColor: 'var(--chill-accent)',
+                      borderColor: 'var(--chill-accent)',
+                      color: 'var(--chill-accent-fg)',
+                    }
+                  : {
+                      backgroundColor: 'var(--chill-surface)',
+                      borderColor: 'var(--chill-border)',
+                      color: 'var(--chill-text-muted)',
+                    }
               }
             >
               {genre.label}
@@ -155,7 +174,7 @@ export function DiscoverView({
       </div>
 
       {/* Curated Station Feed */}
-      <div className="flex-1 overflow-y-auto px-3 pb-2">
+      <div className="flex-1 overflow-y-auto px-4 pb-2">
         {activeData.isLoading ? (
           <StationSkeletonList count={6} />
         ) : activeData.isError ? (

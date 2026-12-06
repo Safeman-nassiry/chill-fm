@@ -15,10 +15,15 @@ interface SearchViewProps {
 
 export function SearchView({ selectedCountry, autoFocusTrigger = 0 }: SearchViewProps) {
   const { t } = useI18n();
+  const { currentStation, isPlaying, isBuffering, userPrefs, togglePlay } = usePlayer();
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
-  const [hdOnly, setHdOnly] = useState(false);
+  const [hdOnly, setHdOnly] = useState(userPrefs.preferHd);
   const [useCountryFilter, setUseCountryFilter] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setHdOnly(userPrefs.preferHd);
+  }, [userPrefs.preferHd]);
 
   const {
     query,
@@ -37,7 +42,6 @@ export function SearchView({ selectedCountry, autoFocusTrigger = 0 }: SearchView
     hdOnly,
   });
 
-  const { currentStation, isPlaying, isBuffering, togglePlay } = usePlayer();
   const { isFavorite, toggleFavorite } = useFavorites();
 
   useEffect(() => {
@@ -53,11 +57,10 @@ export function SearchView({ selectedCountry, autoFocusTrigger = 0 }: SearchView
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      {/* Search Input & Filter Chips */}
-      <div className="px-3 pt-2.5 pb-2 space-y-2 shrink-0">
+      <div className="px-4 pt-1.5 pb-2 space-y-2 shrink-0">
         <div className="relative">
           <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2"
+            className="pointer-events-none absolute left-3.5 top-1/2 z-10 h-4 w-4 -translate-y-1/2"
             style={{ color: 'var(--chill-text-muted)' }}
           />
           <input
@@ -67,12 +70,8 @@ export function SearchView({ selectedCountry, autoFocusTrigger = 0 }: SearchView
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('searchStations')}
             aria-label={t('searchStations')}
-            className="w-full rounded-2xl py-2.5 pl-9 pr-9 text-xs font-medium border focus:outline-none"
-            style={{
-              backgroundColor: 'var(--chill-surface)',
-              borderColor: 'var(--chill-border-strong)',
-              color: 'var(--chill-text)',
-            }}
+            className="glass-panel w-full rounded-2xl py-2.5 pl-10 pr-9 text-xs font-medium focus:outline-none"
+            style={{ color: 'var(--chill-text)' }}
           />
           {query && (
             <button
@@ -87,12 +86,11 @@ export function SearchView({ selectedCountry, autoFocusTrigger = 0 }: SearchView
           )}
         </div>
 
-        {/* Filter Chips */}
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           <button
             type="button"
             onClick={() => setHdOnly((v) => !v)}
-            className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold border transition-colors"
+            className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold border transition-colors"
             style={
               hdOnly
                 ? {
@@ -115,7 +113,7 @@ export function SearchView({ selectedCountry, autoFocusTrigger = 0 }: SearchView
             <button
               type="button"
               onClick={() => setUseCountryFilter((v) => !v)}
-              className="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold border transition-colors"
+              className="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold border transition-colors"
               style={
                 useCountryFilter
                   ? {
@@ -138,11 +136,8 @@ export function SearchView({ selectedCountry, autoFocusTrigger = 0 }: SearchView
             <button
               type="button"
               onClick={() => setSelectedTag(null)}
-              className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold"
-              style={{
-                backgroundColor: 'var(--chill-accent)',
-                color: 'var(--chill-accent-fg)',
-              }}
+              className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold"
+              style={{ backgroundColor: 'var(--chill-accent)', color: 'var(--chill-accent-fg)' }}
             >
               <span>#{selectedTag}</span>
               <X className="h-3 w-3" />
@@ -151,13 +146,12 @@ export function SearchView({ selectedCountry, autoFocusTrigger = 0 }: SearchView
         </div>
       </div>
 
-      {/* Results OR Discovery Grid */}
-      <div className="flex-1 overflow-y-auto px-3 pb-2">
+      <div className="flex-1 overflow-y-auto px-4 pb-2">
         {!hasFilter ? (
           <div className="space-y-4 pt-1">
             {recentSearches.length > 0 && (
               <div>
-                <div className="mb-2 flex items-center justify-between px-1">
+                <div className="mb-2 flex items-center justify-between px-0.5">
                   <span
                     className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider"
                     style={{ color: 'var(--chill-text-muted)' }}
@@ -180,12 +174,8 @@ export function SearchView({ selectedCountry, autoFocusTrigger = 0 }: SearchView
                       key={term}
                       type="button"
                       onClick={() => setQuery(term)}
-                      className="rounded-full px-3 py-1.5 text-xs font-medium border transition-colors hover:bg-[var(--chill-surface-hover)]"
-                      style={{
-                        backgroundColor: 'var(--chill-surface)',
-                        borderColor: 'var(--chill-border)',
-                        color: 'var(--chill-text)',
-                      }}
+                      className="glass-panel rounded-full px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-[var(--chill-surface-hover)]"
+                      style={{ color: 'var(--chill-text)' }}
                     >
                       {term}
                     </button>
@@ -195,7 +185,7 @@ export function SearchView({ selectedCountry, autoFocusTrigger = 0 }: SearchView
             )}
 
             <div>
-              <div className="mb-2 px-1">
+              <div className="mb-2 px-0.5">
                 <span
                   className="text-[11px] font-bold uppercase tracking-wider"
                   style={{ color: 'var(--chill-text-muted)' }}
@@ -209,15 +199,11 @@ export function SearchView({ selectedCountry, autoFocusTrigger = 0 }: SearchView
                     key={genre.id}
                     type="button"
                     onClick={() => setSelectedTag(genre.tag)}
-                    className="flex items-center justify-between rounded-2xl px-3.5 py-3 text-left text-xs font-bold border transition-all hover:bg-[var(--chill-surface-hover)] active:scale-[0.98]"
-                    style={{
-                      backgroundColor: 'var(--chill-surface)',
-                      borderColor: 'var(--chill-border)',
-                      color: 'var(--chill-text)',
-                    }}
+                    className="glass-panel flex items-center justify-between rounded-2xl px-3.5 py-2.5 text-left text-xs font-bold transition-all hover:bg-[var(--chill-surface-hover)] active:scale-[0.98]"
+                    style={{ color: 'var(--chill-text)' }}
                   >
                     <span>{genre.label}</span>
-                    <Radio className="h-3.5 w-3.5 opacity-60" style={{ color: 'var(--chill-accent)' }} />
+                    <Radio className="h-3.5 w-3.5 opacity-75" style={{ color: 'var(--chill-accent)' }} />
                   </button>
                 ))}
               </div>

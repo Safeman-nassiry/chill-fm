@@ -1,6 +1,6 @@
 {
   "name": "chill-fm",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Chill FM — Global Internet Radio Studio Chrome Extension with persistent background playback, dark/light themes, and zero tracking",
   "type": "module",
   "scripts": {

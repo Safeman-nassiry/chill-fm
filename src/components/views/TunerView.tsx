@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Play,
@@ -15,6 +15,11 @@ import {
   Loader2,
   AlertCircle,
   RefreshCw,
+  ChevronLeft,
+  ChevronRight,
+  Link2,
+  Check,
+  Plus,
 } from 'lucide-react';
 import { StationArtwork } from '@/components/radio/StationArtwork';
 import { usePlayer } from '@/hooks/usePlayer';
@@ -29,23 +34,30 @@ import {
   frequencyToDialPercent,
   generateStationFrequency,
   getStationColorPair,
-  parseStationTags,
 } from '@/utils';
 
 interface TunerViewProps {
   onSurpriseMe: () => void;
-  onExploreClick: () => void;
+  onOpenCustomStream: () => void;
   isSurpriseLoading?: boolean;
 }
 
-const DIAL_TICKS = [88, 90, 92, 94, 96, 98, 100, 102, 104, 106, 108];
-const EQ_BARS = [
-  0.32, 0.52, 0.78, 0.45, 0.9, 0.65, 1, 0.72, 0.55, 0.95, 0.62, 0.84, 0.48, 0.75, 0.58, 0.4, 0.28,
+// 41 fine Swiss precision ruler ticks (88 to 108 MHz, step 0.5 MHz)
+const RULER_TICKS = Array.from({ length: 41 }, (_, i) => {
+  const mhz = 88 + i * 0.5;
+  const isMajor = i % 8 === 0; // 88, 92, 96, 100, 104, 108
+  const isMid = !isMajor && i % 4 === 0; // 90, 94, 98, 102, 106
+  return { i, mhz, isMajor, isMid };
+});
+
+// Symmetrical tactile dot-matrix waveform inspired by reference #7
+const WAVE_DOTS = [
+  0.22, 0.3, 0.42, 0.58, 0.78, 0.92, 1.0, 0.85, 0.65, 0.95, 0.72, 0.5, 0.88, 0.62, 0.44, 0.3, 0.22,
 ];
 
 export function TunerView({
   onSurpriseMe,
-  onExploreClick,
+  onOpenCustomStream,
   isSurpriseLoading = false,
 }: TunerViewProps) {
   const { t } = useI18n();
@@ -56,25 +68,30 @@ export function TunerView({
     currentStation,
     volume,
     isMuted,
-    noiseEnabled,
-    noiseVolume,
+    ambientType,
     sleepTimerEnd,
+    presets,
     error,
     togglePlay,
     nextStation,
     previousStation,
+    tuneByRatio,
     setVolume,
     toggleMute,
-    toggleNoise,
-    setNoiseVolume,
+    cycleAmbient,
     setSleepTimer,
+    pinPreset,
+    playPreset,
     clearError,
   } = usePlayer();
   const { isFavorite, toggleFavorite } = useFavorites();
 
   const [showSleepMenu, setShowSleepMenu] = useState(false);
-  const [showNoiseSlider, setShowNoiseSlider] = useState(false);
   const [remainingText, setRemainingText] = useState<string | null>(null);
+  const [copiedUrl, setCopiedUrl] = useState(false);
+  const [dragPercent, setDragPercent] = useState<number | null>(null);
+  const rulerRef = useRef<HTMLDivElement>(null);
+  const isDraggingRef = useRef(false);
 
   useEffect(() => {
     if (!sleepTimerEnd) {
@@ -87,10 +104,13 @@ export function TunerView({
     return () => clearInterval(id);
   }, [sleepTimerEnd]);
 
-  const frequency = currentStation ? generateStationFrequency(currentStation.stationuuid) : '98.4';
-  const dialPercent = frequencyToDialPercent(frequency);
-  const [glowA, glowB] = getStationColorPair(currentStation?.stationuuid ?? 'chill-fm-default');
-  const tags = parseStationTags(currentStation?.tags, 3);
+  const baseFrequency = currentStation ? generateStationFrequency(currentStation.stationuuid) : '98.4';
+  const livePercent = dragPercent ?? frequencyToDialPercent(baseFrequency);
+  const displayFrequency =
+    dragPercent !== null ? (87.5 + (dragPercent / 100) * 20.5).toFixed(1) : baseFrequency;
+  const paddedFreq = displayFrequency.length < 5 ? `0${displayFrequency}` : displayFrequency;
+
+  const [glowA, glowB] = getStationColorPair(currentStation?.stationuuid ?? 'chill-fm-studio');
   const fav = currentStation ? isFavorite(currentStation.stationuuid) : false;
 
   const statusBadge = (() => {
@@ -106,172 +126,191 @@ export function TunerView({
     return { label: t('ready'), color: 'var(--chill-text-muted)', bg: 'var(--chill-surface-soft)', pulse: false };
   })();
 
+  const ambientLabel =
+    ambientType === 'off'
+      ? t('ambient')
+      : t(`ambient${ambientType[0].toUpperCase()}${ambientType.slice(1)}`);
+
   const VolumeIcon = isMuted || volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
 
+  // Interactive draggable precision ruler handlers
+  const ratioFromClientX = (clientX: number): number => {
+    const el = rulerRef.current;
+    if (!el) return 0.5;
+    const rect = el.getBoundingClientRect();
+    return Math.max(0.02, Math.min(0.98, (clientX - rect.left) / rect.width));
+  };
+
+  const handleRulerPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    isDraggingRef.current = true;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const ratio = ratioFromClientX(e.clientX);
+    setDragPercent(ratio * 100);
+  };
+
+  const handleRulerPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isDraggingRef.current) return;
+    const ratio = ratioFromClientX(e.clientX);
+    setDragPercent(ratio * 100);
+  };
+
+  const handleRulerPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isDraggingRef.current) return;
+    isDraggingRef.current = false;
+    const ratio = ratioFromClientX(e.clientX);
+    setDragPercent(null);
+    tuneByRatio(ratio);
+  };
+
+  const handleCopyStream = async () => {
+    if (!currentStation) return;
+    try {
+      await navigator.clipboard.writeText(currentStation.url_resolved || currentStation.url);
+      setCopiedUrl(true);
+      setTimeout(() => setCopiedUrl(false), 1800);
+    } catch {
+      // ignore
+    }
+  };
+
   return (
-    <div className="relative flex flex-1 flex-col justify-between overflow-y-auto px-4 py-2.5 no-scrollbar">
-      {/* Subtle Dynamic Ambient Glow synced to active station */}
+    <div className="relative flex flex-1 flex-col justify-between overflow-hidden px-4 py-1.5">
+      {/* Subtle station-tinted atmospheric spotlight */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-12 left-1/2 h-44 w-72 -translate-x-1/2 rounded-full blur-3xl opacity-20 transition-all duration-700"
+        className="pointer-events-none absolute -top-10 left-1/2 h-40 w-80 -translate-x-1/2 rounded-full blur-3xl opacity-20 transition-all duration-700"
         style={{ background: `radial-gradient(circle, ${glowA}, ${glowB} 65%, transparent)` }}
       />
 
-      {/* Top Hero Station Card */}
-      <div
-        className="relative rounded-2xl p-3.5 border shadow-studio-sm"
-        style={{
-          backgroundColor: 'var(--chill-surface)',
-          borderColor: 'var(--chill-border)',
-        }}
-      >
-        <div className="flex items-center gap-3.5">
-          <StationArtwork
-            stationuuid={currentStation?.stationuuid ?? 'chill-fm'}
-            name={currentStation?.name ?? 'Chill FM'}
-            favicon={currentStation?.favicon}
-            size="lg"
-            isPlaying={status === 'playing'}
-          />
+      {/* 1. Hero Station Glass Pill Stage (~76px) */}
+      <div className="glass-panel relative rounded-2xl px-3 py-2.5 flex items-center gap-3">
+        <StationArtwork
+          stationuuid={currentStation?.stationuuid ?? 'chill-fm'}
+          name={currentStation?.name ?? 'Chill FM'}
+          favicon={currentStation?.favicon}
+          size="md"
+          isPlaying={status === 'playing'}
+        />
 
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 mb-1">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5 mb-0.5">
+            <span
+              className="inline-flex items-center gap-1 rounded-full px-2 py-[2px] text-[9px] font-extrabold tracking-widest"
+              style={{ backgroundColor: statusBadge.bg, color: statusBadge.color }}
+            >
               <span
-                className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider"
-                style={{ backgroundColor: statusBadge.bg, color: statusBadge.color }}
-              >
-                <span
-                  className={cn('h-1.5 w-1.5 rounded-full', statusBadge.pulse && 'live-pulse')}
-                  style={{ backgroundColor: statusBadge.color }}
-                />
-                {statusBadge.label}
-              </span>
+                className={cn('h-1.5 w-1.5 rounded-full', statusBadge.pulse && 'live-pulse')}
+                style={{ backgroundColor: statusBadge.color }}
+              />
+              {statusBadge.label}
+            </span>
 
-              {currentStation && currentStation.bitrate > 0 && (
-                <span
-                  className="rounded-md px-1.5 py-0.5 text-[10px] font-medium tabular-nums"
-                  style={{
-                    backgroundColor: 'var(--chill-surface-soft)',
-                    color: 'var(--chill-text-muted)',
-                  }}
-                >
-                  {currentStation.codec ? `${currentStation.codec.toUpperCase()} · ` : ''}
-                  {currentStation.bitrate}k
-                </span>
-              )}
-            </div>
-
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={currentStation?.stationuuid ?? 'empty'}
-                initial={{ opacity: 0, y: 3 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -3 }}
-                transition={{ duration: 0.16 }}
-              >
-                <h1
-                  className="truncate text-[16px] font-bold leading-snug"
-                  style={{ color: 'var(--chill-text)' }}
-                >
-                  {currentStation?.name ?? t('selectStation')}
-                </h1>
-                <p
-                  className="mt-0.5 flex items-center gap-1 truncate text-xs"
-                  style={{ color: 'var(--chill-text-muted)' }}
-                >
-                  {currentStation ? (
-                    <>
-                      <span>{countryCodeToFlag(currentStation.countrycode)}</span>
-                      <span className="truncate">{currentStation.country || 'International'}</span>
-                    </>
-                  ) : (
-                    <span>{t('chooseFromList')}</span>
-                  )}
-                </p>
-              </motion.div>
-            </AnimatePresence>
-          </div>
-        </div>
-
-        {/* Genre Chips or Quick Explore Prompt */}
-        {currentStation && tags.length > 0 ? (
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {tags.map((tag) => (
+            {currentStation && currentStation.bitrate > 0 && (
               <span
-                key={tag}
-                className="rounded-full px-2.5 py-0.5 text-[10px] font-medium capitalize"
+                className="rounded-md px-1.5 py-[1px] text-[9px] font-semibold tabular-nums"
                 style={{
                   backgroundColor: 'var(--chill-surface-soft)',
                   color: 'var(--chill-text-muted)',
                 }}
               >
-                #{tag}
+                {currentStation.codec ? `${currentStation.codec.toUpperCase()} · ` : ''}
+                {currentStation.bitrate}k
               </span>
-            ))}
+            )}
           </div>
-        ) : !currentStation ? (
-          <div className="mt-3 flex gap-2">
+
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={currentStation?.stationuuid ?? 'empty'}
+              initial={{ opacity: 0, y: 2 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -2 }}
+              transition={{ duration: 0.14 }}
+            >
+              <h1
+                className="truncate text-[15px] font-extrabold leading-snug tracking-tight"
+                style={{ color: 'var(--chill-text)' }}
+              >
+                {currentStation?.name ?? t('selectStation')}
+              </h1>
+              <p
+                className="flex items-center gap-1 truncate text-[11px]"
+                style={{ color: 'var(--chill-text-muted)' }}
+              >
+                {currentStation ? (
+                  <>
+                    <span>{countryCodeToFlag(currentStation.countrycode)}</span>
+                    <span className="truncate">{currentStation.country || 'International'}</span>
+                  </>
+                ) : (
+                  <span>{t('chooseFromList')}</span>
+                )}
+              </p>
+            </motion.div>
+          </AnimatePresence>
+        </div>
+
+        {/* Right Quick Icons: Share/Copy & Favorite */}
+        <div className="flex items-center gap-1 shrink-0">
+          {currentStation && (
             <button
               type="button"
-              onClick={onSurpriseMe}
-              disabled={isSurpriseLoading}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold transition-transform active:scale-95"
-              style={{
-                backgroundColor: 'var(--chill-accent)',
-                color: 'var(--chill-accent-fg)',
-              }}
+              onClick={handleCopyStream}
+              title={copiedUrl ? t('copied') : t('copyStream')}
+              aria-label={t('copyStream')}
+              className="flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--chill-surface-hover)]"
+              style={{ color: copiedUrl ? 'var(--chill-live)' : 'var(--chill-text-muted)' }}
             >
-              {isSurpriseLoading ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Shuffle className="h-3.5 w-3.5" />
-              )}
-              {t('surpriseMe')}
+              {copiedUrl ? <Check className="h-3.5 w-3.5" /> : <Link2 className="h-3.5 w-3.5" />}
             </button>
-            <button
-              type="button"
-              onClick={onExploreClick}
-              className="flex-1 rounded-xl py-2 text-xs font-semibold border transition-colors hover:bg-[var(--chill-surface-hover)]"
-              style={{
-                borderColor: 'var(--chill-border-strong)',
-                color: 'var(--chill-text)',
-              }}
-            >
-              {t('exploreStations')}
-            </button>
-          </div>
-        ) : null}
+          )}
+          <button
+            type="button"
+            disabled={!currentStation}
+            onClick={() => {
+              if (!currentStation) return;
+              soundManager.play(fav ? 'favoriteRemove' : 'favoriteAdd');
+              toggleFavorite(currentStation);
+            }}
+            aria-label={fav ? t('removeFromFavorites') : t('addToFavorites')}
+            aria-pressed={fav}
+            className="flex h-8 w-8 items-center justify-center rounded-full transition-transform active:scale-90 hover:bg-[var(--chill-surface-hover)] disabled:opacity-35"
+            style={{ color: fav ? 'var(--chill-danger)' : 'var(--chill-text-muted)' }}
+          >
+            <Heart className={cn('h-4 w-4', fav && 'fill-current')} />
+          </button>
+        </div>
       </div>
 
-      {/* Inline Stream Error Recovery Strip */}
+      {/* Inline Stream Error Strip (only renders on stream failure) */}
       <AnimatePresence>
         {error && (
           <motion.div
-            initial={{ opacity: 0, y: -4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            className="mt-2.5 flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs border"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            className="flex items-center justify-between gap-2 rounded-xl px-3 py-1.5 text-[11px] border"
             style={{
               backgroundColor: 'var(--chill-danger-soft)',
               borderColor: 'var(--chill-danger)',
               color: 'var(--chill-danger)',
             }}
           >
-            <div className="flex items-center gap-1.5 min-w-0">
+            <span className="inline-flex items-center gap-1.5 truncate font-semibold">
               <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate font-medium">{t('streamError')}</span>
-            </div>
-            <div className="flex items-center gap-1.5 shrink-0">
+              {t('streamError')}
+            </span>
+            <div className="flex items-center gap-1 shrink-0">
               <button
                 type="button"
                 onClick={() => {
                   clearError();
                   togglePlay();
                 }}
-                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold"
-                style={{ backgroundColor: 'var(--chill-surface)', color: 'var(--chill-text)' }}
+                className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[10px] font-bold"
+                style={{ backgroundColor: 'var(--chill-surface-solid)', color: 'var(--chill-text)' }}
               >
-                <RefreshCw className="h-3 w-3" />
+                <RefreshCw className="h-2.5 w-2.5" />
                 {t('retry')}
               </button>
               <button
@@ -280,7 +319,7 @@ export function TunerView({
                   clearError();
                   nextStation();
                 }}
-                className="rounded-lg px-2 py-1 text-[11px] font-semibold"
+                className="rounded-lg px-2 py-0.5 text-[10px] font-bold"
                 style={{ backgroundColor: 'var(--chill-accent)', color: 'var(--chill-accent-fg)' }}
               >
                 {t('tryNext')}
@@ -290,52 +329,72 @@ export function TunerView({
         )}
       </AnimatePresence>
 
-      {/* Precision Studio Frequency Tuner + Waveform */}
-      <div
-        className="my-2 rounded-2xl px-4 py-3 border"
-        style={{
-          backgroundColor: 'var(--chill-surface)',
-          borderColor: 'var(--chill-border)',
-        }}
-      >
-        <div className="flex items-end justify-between mb-2">
-          <div className="flex items-baseline gap-1.5">
-            <motion.span
-              key={frequency}
-              initial={{ opacity: 0.5, y: 2 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2 }}
-              className="text-[38px] font-extrabold leading-none tracking-tight tabular-nums"
-              style={{ color: 'var(--chill-text)' }}
+      {/* 2. Sculptural Swiss Precision FM Frequency Tuner + Interactive Ruler (~158px) */}
+      <div className="glass-panel rounded-2xl px-4 py-3 flex flex-col gap-2">
+        {/* Top Row: <  098.4 MHz  > + Dot-Matrix Acoustic Waveform */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={previousStation}
+              aria-label={t('previousStation')}
+              className="flex h-7 w-7 items-center justify-center rounded-full transition-colors hover:bg-[var(--chill-surface-hover)]"
+              style={{ color: 'var(--chill-text-muted)' }}
             >
-              {frequency}
-            </motion.span>
-            <span
-              className="text-xs font-bold tracking-widest uppercase"
-              style={{ color: 'var(--chill-accent)' }}
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+
+            <div className="flex items-baseline gap-1">
+              <span className="text-[40px] font-extrabold leading-none tracking-tighter tabular-nums">
+                {paddedFreq.startsWith('0') ? (
+                  <>
+                    <span style={{ color: 'var(--chill-text-subtle)', opacity: 0.45 }}>0</span>
+                    <span style={{ color: 'var(--chill-text)' }}>{paddedFreq.slice(1)}</span>
+                  </>
+                ) : (
+                  <span style={{ color: 'var(--chill-text)' }}>{paddedFreq}</span>
+                )}
+              </span>
+              <span
+                className="text-[11px] font-extrabold tracking-widest uppercase"
+                style={{ color: 'var(--chill-accent)' }}
+              >
+                MHz
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={nextStation}
+              aria-label={t('nextStation')}
+              className="flex h-7 w-7 items-center justify-center rounded-full transition-colors hover:bg-[var(--chill-surface-hover)]"
+              style={{ color: 'var(--chill-text-muted)' }}
             >
-              MHz
-            </span>
+              <ChevronRight className="h-4 w-4" />
+            </button>
           </div>
 
-          {/* Acoustic Live Waveform */}
-          <div className="flex items-end gap-[3px] h-7 pb-0.5" aria-hidden="true">
-            {EQ_BARS.map((ratio, idx) => (
+          {/* Symmetrical Dot-Matrix Waveform (Reference #7) */}
+          <div className="flex items-center gap-[3px] h-8" aria-hidden="true">
+            {WAVE_DOTS.map((ratio, idx) => (
               <span
                 key={idx}
-                className={cn('w-[3px] rounded-full transition-all duration-300', status === 'playing' && 'eq-bar')}
+                className={cn(
+                  'w-[3px] rounded-full transition-all duration-300',
+                  status === 'playing' && 'wave-pill'
+                )}
                 style={
                   {
-                    height: `${Math.round(ratio * 24)}px`,
+                    height: status === 'playing' ? `${Math.max(4, Math.round(ratio * 28))}px` : '4px',
                     backgroundColor:
                       status === 'playing'
                         ? idx % 4 === 0
                           ? 'var(--chill-live)'
                           : 'var(--chill-accent)'
-                        : 'var(--chill-border-strong)',
-                    opacity: status === 'playing' ? 0.9 : 0.45,
-                    '--eq-dur': `${0.52 + (idx % 5) * 0.14}s`,
-                    '--eq-delay': `${idx * 0.04}s`,
+                        : 'var(--chill-text-subtle)',
+                    opacity: status === 'playing' ? 0.92 : 0.4,
+                    '--eq-dur': `${0.55 + (idx % 5) * 0.12}s`,
+                    '--eq-delay': `${idx * 0.035}s`,
                   } as React.CSSProperties
                 }
               />
@@ -343,56 +402,116 @@ export function TunerView({
           </div>
         </div>
 
-        {/* Precision Frequency Scale Track */}
-        <div className="relative pt-2 pb-0.5">
-          <div className="flex items-start justify-between">
-            {DIAL_TICKS.map((mhz, i) => (
-              <div key={mhz} className="flex flex-col items-center gap-1">
-                <div
-                  className={cn('w-[1.5px] rounded-full', i % 2 === 0 ? 'h-3' : 'h-1.5 mt-0.5')}
-                  style={{
-                    backgroundColor: i % 2 === 0 ? 'var(--chill-text-subtle)' : 'var(--chill-border-strong)',
-                  }}
-                />
-                {i % 2 === 0 && (
-                  <span
-                    className="text-[9px] font-medium tabular-nums"
-                    style={{ color: 'var(--chill-text-subtle)' }}
-                  >
-                    {mhz}
-                  </span>
+        {/* Interactive Draggable Precision Ruler (References #5 & #6) */}
+        <div
+          ref={rulerRef}
+          role="slider"
+          aria-label={t('dragToTune')}
+          aria-valuemin={88}
+          aria-valuemax={108}
+          aria-valuenow={parseFloat(displayFrequency)}
+          tabIndex={0}
+          onPointerDown={handleRulerPointerDown}
+          onPointerMove={handleRulerPointerMove}
+          onPointerUp={handleRulerPointerUp}
+          title={t('dragToTune')}
+          className="relative cursor-ew-resize select-none pt-3 pb-1 touch-none"
+        >
+          <div className="flex items-center justify-between h-7">
+            {RULER_TICKS.map((tick) => (
+              <div
+                key={tick.i}
+                className={cn(
+                  'w-[1.25px] rounded-full transition-colors',
+                  tick.isMajor ? 'h-6' : tick.isMid ? 'h-4' : 'h-2.5'
                 )}
-              </div>
+                style={{
+                  backgroundColor: tick.isMajor
+                    ? 'var(--chill-text-muted)'
+                    : tick.isMid
+                      ? 'var(--chill-text-subtle)'
+                      : 'var(--chill-border-strong)',
+                  opacity: tick.isMajor ? 0.85 : 0.6,
+                }}
+              />
             ))}
           </div>
 
-          {/* Animated Glowing Tuner Needle */}
+          <div className="mt-1 flex items-center justify-between text-[9px] font-semibold tabular-nums" style={{ color: 'var(--chill-text-subtle)' }}>
+            <span>88</span>
+            <span>92</span>
+            <span>96</span>
+            <span>100</span>
+            <span>104</span>
+            <span>108</span>
+          </div>
+
+          {/* Tall Luminous Vertical Precision Needle */}
           <motion.div
             aria-hidden="true"
-            animate={{ left: `${dialPercent}%` }}
-            transition={{ type: 'spring', stiffness: 220, damping: 24 }}
-            className="pointer-events-none absolute top-1 -translate-x-1/2 flex flex-col items-center"
+            animate={{ left: `${livePercent}%` }}
+            transition={
+              dragPercent !== null
+                ? { duration: 0.02 }
+                : { type: 'spring', stiffness: 260, damping: 26 }
+            }
+            className="pointer-events-none absolute top-0.5 bottom-4 -translate-x-1/2 flex flex-col items-center"
           >
             <div
-              className="h-5 w-[2.5px] rounded-full"
+              className="h-full w-[2.5px] rounded-full"
               style={{
-                backgroundColor: 'var(--chill-accent)',
-                boxShadow: '0 0 10px var(--chill-accent-glow)',
+                backgroundColor: 'var(--chill-needle)',
+                boxShadow: '0 0 12px var(--chill-accent-glow)',
               }}
             />
           </motion.div>
         </div>
       </div>
 
-      {/* Primary Transport Deck */}
-      <div className="flex items-center justify-between px-2 py-1">
+      {/* 3. Five One-Tap Studio Preset Slots (P1 - P5) (~34px) */}
+      <div className="grid grid-cols-5 gap-1.5" title={t('presetHint')}>
+        {presets.map((slot, idx) => {
+          const isSlotPlaying = Boolean(slot && currentStation?.stationuuid === slot.stationuuid);
+          return (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => playPreset(idx)}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                pinPreset(idx, currentStation ?? null);
+              }}
+              title={
+                slot
+                  ? `${slot.name} — Right-click to replace with current`
+                  : `Pin current station to P${idx + 1}`
+              }
+              className="glass-panel flex items-center justify-center gap-1 rounded-xl py-1.5 px-1.5 text-[10px] font-bold transition-all hover:bg-[var(--chill-surface-hover)] active:scale-95 truncate"
+              style={{
+                borderColor: isSlotPlaying ? 'var(--chill-accent)' : undefined,
+                color: isSlotPlaying
+                  ? 'var(--chill-accent)'
+                  : slot
+                    ? 'var(--chill-text)'
+                    : 'var(--chill-text-subtle)',
+              }}
+            >
+              <span className="shrink-0 opacity-70 tabular-nums">{idx + 1}</span>
+              <span className="truncate">{slot ? slot.name.split(' ')[0] : '—'}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* 4. Architectural Transport Deck (~56px) */}
+      <div className="flex items-center justify-between px-3 py-0.5">
         <button
           type="button"
           onClick={onSurpriseMe}
           disabled={isSurpriseLoading}
           aria-label={t('surpriseMe')}
           title={t('surpriseMe')}
-          className="flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-[var(--chill-surface-hover)] active:scale-90"
+          className="glass-panel flex h-10 w-10 items-center justify-center rounded-full transition-all hover:bg-[var(--chill-surface-hover)] active:scale-90"
           style={{ color: 'var(--chill-text-muted)' }}
         >
           {isSurpriseLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Shuffle className="h-4 w-4" />}
@@ -403,13 +522,8 @@ export function TunerView({
             type="button"
             onClick={previousStation}
             aria-label={t('previousStation')}
-            title={t('previousStation')}
-            className="flex h-11 w-11 items-center justify-center rounded-full border transition-all hover:bg-[var(--chill-surface-hover)] active:scale-90"
-            style={{
-              backgroundColor: 'var(--chill-surface)',
-              borderColor: 'var(--chill-border)',
-              color: 'var(--chill-text)',
-            }}
+            className="glass-panel flex h-11 w-11 items-center justify-center rounded-full transition-all hover:bg-[var(--chill-surface-hover)] active:scale-90"
+            style={{ color: 'var(--chill-text)' }}
           >
             <SkipBack className="h-4 w-4" />
           </button>
@@ -419,7 +533,7 @@ export function TunerView({
             whileTap={{ scale: 0.92 }}
             onClick={() => togglePlay()}
             aria-label={isPlaying ? t('pause') : t('play')}
-            className="flex h-14 w-14 items-center justify-center rounded-full shadow-glow transition-all"
+            className="flex h-[54px] w-[54px] items-center justify-center rounded-full shadow-glow transition-all"
             style={{
               backgroundColor: 'var(--chill-accent)',
               color: 'var(--chill-accent-fg)',
@@ -438,13 +552,8 @@ export function TunerView({
             type="button"
             onClick={nextStation}
             aria-label={t('nextStation')}
-            title={t('nextStation')}
-            className="flex h-11 w-11 items-center justify-center rounded-full border transition-all hover:bg-[var(--chill-surface-hover)] active:scale-90"
-            style={{
-              backgroundColor: 'var(--chill-surface)',
-              borderColor: 'var(--chill-border)',
-              color: 'var(--chill-text)',
-            }}
+            className="glass-panel flex h-11 w-11 items-center justify-center rounded-full transition-all hover:bg-[var(--chill-surface-hover)] active:scale-90"
+            style={{ color: 'var(--chill-text)' }}
           >
             <SkipForward className="h-4 w-4" />
           </button>
@@ -452,36 +561,25 @@ export function TunerView({
 
         <button
           type="button"
-          disabled={!currentStation}
-          onClick={() => {
-            if (!currentStation) return;
-            soundManager.play(fav ? 'favoriteRemove' : 'favoriteAdd');
-            toggleFavorite(currentStation);
-          }}
-          aria-label={fav ? t('removeFromFavorites') : t('addToFavorites')}
-          aria-pressed={fav}
-          className="flex h-10 w-10 items-center justify-center rounded-full transition-all hover:bg-[var(--chill-surface-hover)] active:scale-90 disabled:opacity-35"
-          style={{ color: fav ? 'var(--chill-danger)' : 'var(--chill-text-muted)' }}
+          onClick={onOpenCustomStream}
+          aria-label={t('addCustomTitle')}
+          title={t('addCustomTitle')}
+          className="glass-panel flex h-10 w-10 items-center justify-center rounded-full transition-all hover:bg-[var(--chill-surface-hover)] active:scale-90"
+          style={{ color: 'var(--chill-text-muted)' }}
         >
-          <Heart className={cn('h-5 w-5', fav && 'fill-current')} />
+          <Plus className="h-4 w-4" />
         </button>
       </div>
 
-      {/* Studio Utility Dock: Volume + Focus Noise + Sleep Timer */}
-      <div
-        className="mt-2 rounded-2xl p-3 border space-y-2.5"
-        style={{
-          backgroundColor: 'var(--chill-surface)',
-          borderColor: 'var(--chill-border)',
-        }}
-      >
-        {/* Volume Row */}
-        <div className="flex items-center gap-2.5">
+      {/* 5. Two-Column Bento Audio Instrument Row — ALWAYS VISIBLE (ZERO SCROLL) (~54px) */}
+      <div className="flex items-stretch gap-2">
+        {/* Left Bento: Master Volume Control */}
+        <div className="glass-panel flex-[1.35] rounded-2xl px-3 py-2 flex items-center gap-2">
           <button
             type="button"
             onClick={toggleMute}
             aria-label={isMuted ? t('unmute') : t('mute')}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg hover:bg-[var(--chill-surface-hover)]"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full hover:bg-[var(--chill-surface-hover)]"
             style={{ color: isMuted ? 'var(--chill-danger)' : 'var(--chill-text-muted)' }}
           >
             <VolumeIcon className="h-4 w-4" />
@@ -495,53 +593,45 @@ export function TunerView({
             value={isMuted ? 0 : volume}
             onChange={(e) => setVolume(parseFloat(e.target.value))}
             aria-label="Volume"
-            className="studio-range flex-1"
+            className="studio-range flex-1 min-w-0"
           />
 
           <span
-            className="w-8 text-right text-[11px] font-semibold tabular-nums"
-            style={{ color: 'var(--chill-text-muted)' }}
+            className="w-8 text-right text-[11px] font-bold tabular-nums shrink-0"
+            style={{ color: 'var(--chill-text)' }}
           >
             {Math.round((isMuted ? 0 : volume) * 100)}%
           </span>
         </div>
 
-        {/* Focus Noise + Sleep Timer Row */}
-        <div className="flex items-center gap-2">
+        {/* Right Bento: 3-Mode Ambience Cycle + Sleep Timer */}
+        <div className="glass-panel flex-1 rounded-2xl p-1.5 flex items-center gap-1">
           <button
             type="button"
-            onClick={() => {
-              toggleNoise();
-              if (!noiseEnabled) setShowNoiseSlider(true);
-            }}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              setShowNoiseSlider((v) => !v);
-            }}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl py-1.5 px-2.5 text-[11px] font-semibold transition-all border"
+            onClick={cycleAmbient}
+            title="Cycle Ambience: Off → Brown Noise → Soft Rain → Warm Vinyl"
+            className="flex flex-1 items-center justify-center gap-1 rounded-xl py-2 px-1.5 text-[10px] font-bold transition-all truncate"
             style={{
-              backgroundColor: noiseEnabled ? 'var(--chill-live-soft)' : 'var(--chill-surface-soft)',
-              borderColor: noiseEnabled ? 'var(--chill-live)' : 'transparent',
-              color: noiseEnabled ? 'var(--chill-live)' : 'var(--chill-text-muted)',
+              backgroundColor: ambientType !== 'off' ? 'var(--chill-live-soft)' : 'transparent',
+              color: ambientType !== 'off' ? 'var(--chill-live)' : 'var(--chill-text-muted)',
             }}
           >
-            <Waves className="h-3.5 w-3.5" />
-            <span>{t('focusNoise')}</span>
+            <Waves className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{ambientLabel}</span>
           </button>
 
           <div className="relative flex-1">
             <button
               type="button"
               onClick={() => setShowSleepMenu((v) => !v)}
-              className="flex w-full items-center justify-center gap-1.5 rounded-xl py-1.5 px-2.5 text-[11px] font-semibold transition-all border tabular-nums"
+              className="flex w-full items-center justify-center gap-1 rounded-xl py-2 px-1.5 text-[10px] font-bold transition-all tabular-nums truncate"
               style={{
-                backgroundColor: remainingText ? 'var(--chill-accent-soft)' : 'var(--chill-surface-soft)',
-                borderColor: remainingText ? 'var(--chill-accent)' : 'transparent',
+                backgroundColor: remainingText ? 'var(--chill-accent-soft)' : 'transparent',
                 color: remainingText ? 'var(--chill-accent)' : 'var(--chill-text-muted)',
               }}
             >
-              <MoonStar className="h-3.5 w-3.5" />
-              <span>{remainingText ?? t('sleepTimer')}</span>
+              <MoonStar className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">{remainingText ?? t('sleepTimer')}</span>
             </button>
 
             <AnimatePresence>
@@ -550,11 +640,7 @@ export function TunerView({
                   initial={{ opacity: 0, y: 6, scale: 0.96 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 6, scale: 0.96 }}
-                  className="absolute bottom-full right-0 mb-2 w-44 rounded-xl p-1.5 shadow-studio border z-30 grid grid-cols-3 gap-1"
-                  style={{
-                    backgroundColor: 'var(--chill-surface)',
-                    borderColor: 'var(--chill-border-strong)',
-                  }}
+                  className="glass-dock absolute bottom-full right-0 mb-2 w-44 rounded-2xl p-1.5 z-40 grid grid-cols-3 gap-1"
                 >
                   {SLEEP_TIMER_OPTIONS.map((opt) => (
                     <button
@@ -564,7 +650,7 @@ export function TunerView({
                         setSleepTimer(opt.minutes);
                         setShowSleepMenu(false);
                       }}
-                      className="rounded-lg py-1.5 text-[11px] font-semibold transition-colors hover:bg-[var(--chill-surface-hover)]"
+                      className="rounded-xl py-1.5 text-[11px] font-bold transition-colors hover:bg-[var(--chill-surface-hover)]"
                       style={{
                         color:
                           opt.minutes === null && !remainingText
@@ -580,28 +666,6 @@ export function TunerView({
             </AnimatePresence>
           </div>
         </div>
-
-        {/* Inline Focus Noise Level Slider when active */}
-        {noiseEnabled && showNoiseSlider && (
-          <div className="flex items-center gap-2 pt-1">
-            <span className="text-[10px] font-medium" style={{ color: 'var(--chill-live)' }}>
-              {t('focusNoise')}
-            </span>
-            <input
-              type="range"
-              min={0.05}
-              max={1}
-              step={0.05}
-              value={noiseVolume}
-              onChange={(e) => setNoiseVolume(parseFloat(e.target.value))}
-              aria-label="Focus noise volume"
-              className="studio-range flex-1"
-            />
-            <span className="w-7 text-right text-[10px] tabular-nums" style={{ color: 'var(--chill-text-muted)' }}>
-              {Math.round(noiseVolume * 100)}%
-            </span>
-          </div>
-        )}
       </div>
     </div>
   );

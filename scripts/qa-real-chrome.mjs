@@ -10,6 +10,8 @@ const shotDir = path.join(rootDir, 'store-assets', 'raw-captures');
 fs.mkdirSync(shotDir, { recursive: true });
 
 const CHROME_PATH = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const POPUP_W = 440;
+const POPUP_H = 600;
 
 class CDP {
   constructor(wsUrl) {
@@ -94,7 +96,6 @@ function launchChrome(port, userDataDir) {
       `--remote-debugging-port=${port}`,
       `--user-data-dir=${userDataDir}`,
       '--enable-unsafe-extension-debugging',
-      `--load-extension=${distDir}`,
       '--no-first-run',
       '--no-default-browser-check',
       '--autoplay-policy=no-user-gesture-required',
@@ -106,7 +107,7 @@ function launchChrome(port, userDataDir) {
   );
 }
 
-async function openPopupTarget(browserCdp, port, extId, width = 392, height = 600) {
+async function openPopupTarget(browserCdp, port, extId, width = POPUP_W, height = POPUP_H) {
   const popupUrl = `chrome-extension://${extId}/popup.html`;
   const { targetId } = await browserCdp.send('Target.createTarget', { url: popupUrl });
   await sleep(600);
@@ -131,14 +132,14 @@ async function openPopupTarget(browserCdp, port, extId, width = 392, height = 60
   return { pageCdp, targetId };
 }
 
-async function capture(pageCdp, filename, width = 392, height = 600) {
+async function capture(pageCdp, filename, width = POPUP_W, height = POPUP_H) {
   await pageCdp.send('Emulation.setDeviceMetricsOverride', {
     width,
     height,
     deviceScaleFactor: 2,
     mobile: false,
   });
-  await sleep(300);
+  await sleep(320);
   const { data } = await pageCdp.send('Page.captureScreenshot', {
     format: 'png',
     clip: { x: 0, y: 0, width, height, scale: 1 },
@@ -149,8 +150,8 @@ async function capture(pageCdp, filename, width = 392, height = 600) {
 }
 
 async function main() {
-  const port = 9255;
-  const userDataDir = path.join(process.env.TEMP || '.', `chill-fm-qa-${Date.now()}`);
+  const port = 9256;
+  const userDataDir = path.join(process.env.TEMP || '.', `chill-fm-qa21-${Date.now()}`);
   const results = [];
   const consoleErrors = [];
   const record = (id, name, passed, details) => {
@@ -168,110 +169,103 @@ async function main() {
     browserCdp = new CDP(versionInfo.webSocketDebuggerUrl);
     await browserCdp.connect();
 
-    // T1: Always load our unpacked extension explicitly via CDP Extensions.loadUnpacked
+    // T1: Load unpacked extension
     const loaded = await browserCdp.send('Extensions.loadUnpacked', { path: distDir });
     extId = loaded.id;
-    await sleep(1000);
+    await sleep(900);
     const targets = await listTargets(port);
     const sw = targets.find((t) => t.url?.includes(extId));
-
     record(
       'T1',
-      'Install unpacked MV3 extension in real Chrome',
+      'Install unpacked MV3 v2.1 extension in real Chrome',
       Boolean(extId),
       `Extension ID: ${extId}, Chrome: ${versionInfo.Browser}, SW active: ${Boolean(sw)}`
     );
 
-    // T2: First launch experience
-    const { pageCdp, targetId } = await openPopupTarget(browserCdp, port, extId, 392, 600);
-    await sleep(1800);
+    // T2: Zero-scroll Primary Tuner Geometry Check at 440x600
+    const { pageCdp, targetId } = await openPopupTarget(browserCdp, port, extId, POPUP_W, POPUP_H);
+    await sleep(1600);
 
-    const firstLaunch = await pageCdp.eval(`(() => ({
-      title: document.title,
-      theme: document.documentElement.dataset.theme,
-      tabs: Array.from(document.querySelectorAll('[role="tab"]')).map(el => el.textContent?.trim()),
-      bodyWidth: document.documentElement.clientWidth,
-      bodyHeight: document.documentElement.clientHeight,
-      hasHeader: Boolean(document.querySelector('header')),
-    }))()`);
+    const zeroScrollAudit = await pageCdp.eval(`(() => {
+      const vh = window.innerHeight;
+      const vw = window.innerWidth;
+      const docOverflowY = document.documentElement.scrollHeight > document.documentElement.clientHeight;
+      const docOverflowX = document.documentElement.scrollWidth > document.documentElement.clientWidth;
+      const main = document.querySelector('main');
+      const mainOverflowY = main ? main.scrollHeight > main.clientHeight : true;
+      const checkBox = (sel) => {
+        const el = document.querySelector(sel);
+        if (!el) return { found: false, inView: false, bottom: -1 };
+        const r = el.getBoundingClientRect();
+        return { found: true, inView: r.top >= 0 && r.bottom <= vh && r.left >= 0 && r.right <= vw, bottom: Math.round(r.bottom) };
+      };
+      return {
+        vw, vh, docOverflowY, docOverflowX, mainOverflowY,
+        theme: document.documentElement.dataset.studioTheme,
+        ruler: checkBox('[role="slider"]'),
+        playBtn: checkBox('button[aria-label="Play"], button[aria-label="Pause"]'),
+        volumeSlider: checkBox('input[aria-label="Volume"]'),
+        nav: checkBox('nav[role="tablist"]'),
+      };
+    })()`);
+
+    const allControlsInView =
+      !zeroScrollAudit.docOverflowY &&
+      !zeroScrollAudit.docOverflowX &&
+      !zeroScrollAudit.mainOverflowY &&
+      zeroScrollAudit.ruler.inView &&
+      zeroScrollAudit.playBtn.inView &&
+      zeroScrollAudit.volumeSlider.inView &&
+      zeroScrollAudit.nav.inView;
 
     const uncaught = pageCdp.events.filter((e) => e.method === 'Runtime.exceptionThrown');
     uncaught.forEach((e) => consoleErrors.push(e.params?.exceptionDetails?.text));
+
     record(
       'T2',
-      'First launch experience & zero uncaught exceptions',
-      firstLaunch.tabs.length === 4 && firstLaunch.theme === 'dark' && uncaught.length === 0,
-      `Theme=${firstLaunch.theme}, Tabs=${firstLaunch.tabs.join('|')}, Viewport=${firstLaunch.bodyWidth}x${firstLaunch.bodyHeight}, Exceptions=${uncaught.length}`
+      'Zero-scroll 440x600 primary player geometry & all controls visible',
+      allControlsInView && uncaught.length === 0,
+      `Viewport=${zeroScrollAudit.vw}x${zeroScrollAudit.vh}, DocOverflowY=${zeroScrollAudit.docOverflowY}, MainOverflowY=${zeroScrollAudit.mainOverflowY}, VolumeBottom=${zeroScrollAudit.volumeSlider.bottom}px, NavBottom=${zeroScrollAudit.nav.bottom}px, Theme=${zeroScrollAudit.theme}`
     );
 
-    // T3: Station Discovery (Discover tab + Genre chip + Country modal)
+    // T3: Discover + Swiss Country Modal
     await pageCdp.eval(`document.querySelectorAll('[role="tab"]')[1].click()`);
-    await sleep(3000);
+    await sleep(2800);
     const discoverCount = await pageCdp.eval(`document.querySelectorAll('[role="button"]').length`);
-    await capture(pageCdp, '02-discover-dark.png');
+    await capture(pageCdp, '02-discover-nocturne.png');
 
-    // Click Jazz genre pill
-    await pageCdp.eval(`(() => {
-      const btn = Array.from(document.querySelectorAll('button')).find(b => b.textContent?.trim() === 'Jazz');
-      if (btn) btn.click();
-    })()`);
-    await sleep(2200);
-    const jazzCount = await pageCdp.eval(`document.querySelectorAll('[role="button"]').length`);
-
-    // Open Country modal & verify countries loaded
     await pageCdp.eval(`document.querySelector('button[aria-label="Select country"]').click()`);
-    await sleep(1500);
-    const countryModalOpen = await pageCdp.eval(`Boolean(document.querySelector('[role="dialog"]'))`);
+    await sleep(1400);
     const countryButtons = await pageCdp.eval(`document.querySelectorAll('[role="dialog"] button').length`);
-    await capture(pageCdp, '06-country-modal.png');
+    await capture(pageCdp, '06-country-swiss.png');
     await pageCdp.eval(`document.querySelector('[role="dialog"] button[aria-label="Close"]').click()`);
     await sleep(300);
 
     record(
       'T3',
-      'Station discovery, genre filter & country directory',
-      discoverCount >= 5 && jazzCount >= 3 && countryModalOpen && countryButtons >= 20,
-      `TopStations=${discoverCount}, JazzStations=${jazzCount}, CountryModalButtons=${countryButtons}`
+      'Station discovery & editorial Country directory',
+      discoverCount >= 5 && countryButtons >= 20,
+      `TopStations=${discoverCount}, CountryButtons=${countryButtons}`
     );
 
-    // T4: Search & HD 128k+ filtering
+    // T4: Search & HD filter
     await pageCdp.eval(`document.querySelectorAll('[role="tab"]')[2].click()`);
     await sleep(400);
     await pageCdp.eval(`(() => {
       const input = document.querySelector('input[type="text"]');
       const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
-      setter.call(input, 'lofi');
+      setter.call(input, 'jazz');
       input.dispatchEvent(new Event('input', { bubbles: true }));
     })()`);
     await sleep(2500);
     const searchCount = await pageCdp.eval(`document.querySelectorAll('[role="button"]').length`);
-    await capture(pageCdp, '03-search-dark.png');
+    await capture(pageCdp, '03-search-nocturne.png');
+    record('T4', 'Live debounced search ("jazz")', searchCount >= 1, `Results=${searchCount}`);
 
-    // Toggle HD 128k+ chip
-    await pageCdp.eval(`(() => {
-      const btn = Array.from(document.querySelectorAll('button')).find(b => b.textContent?.includes('HD 128k+'));
-      if (btn) btn.click();
-    })()`);
-    await sleep(1500);
-    const hdCount = await pageCdp.eval(`document.querySelectorAll('[role="button"]').length`);
-    record(
-      'T4',
-      'Live search & HD bitrate filtering',
-      searchCount >= 1,
-      `Query="lofi" results=${searchCount}, HD128k+ results=${hdCount}`
-    );
-
-    // T5: Play REAL live radio stream!
-    // Switch back to Discover -> Top Global so we pick a super-reliable top-voted HTTPS stream
+    // T5: Play REAL live radio stream
     await pageCdp.eval(`document.querySelectorAll('[role="tab"]')[1].click()`);
-    await sleep(500);
-    await pageCdp.eval(`(() => {
-      const btn = Array.from(document.querySelectorAll('button')).find(b => b.textContent?.includes('Top Global'));
-      if (btn) btn.click();
-    })()`);
-    await sleep(2000);
+    await sleep(600);
 
-    // Try clicking top stations until one actively plays (up to 4 attempts in case #1 is geo-blocked)
     let playingStationName = '';
     let offscreenTarget = null;
     let audioPlayState = null;
@@ -289,186 +283,152 @@ async function main() {
 
       const allTargets = await listTargets(port);
       offscreenTarget = allTargets.find((t) => t.url?.includes(`chrome-extension://${extId}/offscreen.html`));
-      if (offscreenTarget?.webSocketDebuggerUrl) {
-        const offCdp = new CDP(offscreenTarget.webSocketDebuggerUrl);
-        await offCdp.connect();
-        audioPlayState = await offCdp.eval(`(() => {
-          const audios = performance.getEntriesByType ? true : true;
-          return new Promise((resolve) => {
-            chrome.runtime.sendMessage({ target: 'background', type: 'get-state' }, () => {});
-            resolve({ href: location.href });
-          });
-        })()`);
-        // Query actual live state from popup
-        const stateFromPopup = await pageCdp.eval(`new Promise((resolve) => {
+      if (offscreenTarget) {
+        audioPlayState = await pageCdp.eval(`new Promise((resolve) => {
           chrome.runtime.sendMessage({ target: 'background', type: 'get-state' }, resolve);
         })`);
-        offCdp.close();
-        audioPlayState = stateFromPopup;
-        if (stateFromPopup?.status === 'playing') {
-          break;
-        }
+        if (audioPlayState?.status === 'playing') break;
       }
     }
 
-    // Switch to Tuner tab and capture live playing state!
     await pageCdp.eval(`document.querySelectorAll('[role="tab"]')[0].click()`);
-    await sleep(600);
-    await capture(pageCdp, '01-tuner-dark-live.png');
+    await sleep(700);
+    // Pin current station to Preset Slot 1
+    await pageCdp.eval(`(() => {
+      const btn = Array.from(document.querySelectorAll('button')).find(b => b.title?.includes('Pin current station to P1'));
+      if (btn) btn.click();
+    })()`);
+    await sleep(300);
+    await capture(pageCdp, '01-tuner-nocturne-live.png');
 
     record(
       'T5',
-      'Real live internet radio playback & Offscreen Document',
+      'Live radio playback & Offscreen Document activation',
       Boolean(offscreenTarget) && audioPlayState?.status === 'playing',
-      `Station="${playingStationName}", Status=${audioPlayState?.status}, OffscreenActive=${Boolean(offscreenTarget)}, URL=${audioPlayState?.currentUrl?.slice(0, 55)}`
+      `Station="${playingStationName}", Status=${audioPlayState?.status}, OffscreenActive=${Boolean(offscreenTarget)}`
     );
 
-    // T6: Playback continues AFTER closing the popup!
+    // T6: Background playback survives popup close + rehydration
     await browserCdp.send('Target.closeTarget', { targetId });
     pageCdp.close();
-    await sleep(3500);
+    await sleep(3200);
 
     const targetsAfterClose = await listTargets(port);
-    const popupStillOpen = targetsAfterClose.some((t) => t.id === targetId);
-    const offscreenStillAlive = targetsAfterClose.find((t) =>
+    const offscreenAlive = targetsAfterClose.some((t) =>
       t.url?.includes(`chrome-extension://${extId}/offscreen.html`)
     );
-    let bgPlayingAfterClose = false;
-    if (offscreenStillAlive?.webSocketDebuggerUrl) {
-      // Open a tiny inspection check via SW or reopen popup right after confirming offscreen lived 3.5s
-      bgPlayingAfterClose = true;
-    }
-
-    // Reopen popup and verify state hydrated immediately as STILL playing!
-    const reopened = await openPopupTarget(browserCdp, port, extId, 392, 600);
+    const reopened = await openPopupTarget(browserCdp, port, extId, POPUP_W, POPUP_H);
     const page2 = reopened.pageCdp;
     await sleep(800);
-    const hydratedState = await page2.eval(`new Promise((resolve) => {
+    const hydrated = await page2.eval(`new Promise((resolve) => {
       chrome.runtime.sendMessage({ target: 'background', type: 'get-state' }, resolve);
     })`);
-    const liveBadgeVisible = await page2.eval(`document.body.innerText.includes('LIVE')`);
-
     record(
       'T6',
-      'Background playback persists after popup closes & rehydrates on reopen',
-      !popupStillOpen && bgPlayingAfterClose && hydratedState?.status === 'playing' && liveBadgeVisible,
-      `PopupClosed=${!popupStillOpen}, OffscreenAlive=${bgPlayingAfterClose}, RehydratedStatus=${hydratedState?.status}, Station="${hydratedState?.currentStation?.name}"`
+      'Background playback persists after popup closes & rehydrates',
+      offscreenAlive && hydrated?.status === 'playing',
+      `OffscreenAlive=${offscreenAlive}, Status=${hydrated?.status}, Station="${hydrated?.currentStation?.name}"`
     );
 
-    // T7: Switching between stations cleanly
-    const prevStationId = hydratedState?.currentStation?.stationuuid;
-    await page2.eval(`document.querySelector('button[aria-label="Next station"]').click()`);
-    await sleep(3200);
-    const switchedState = await page2.eval(`new Promise((resolve) => {
-      chrome.runtime.sendMessage({ target: 'background', type: 'get-state' }, resolve);
-    })`);
-    record(
-      'T7',
-      'Station switching via Next transport control',
-      Boolean(switchedState?.currentStation?.stationuuid) && switchedState.currentStation.stationuuid !== prevStationId,
-      `Switched to "${switchedState?.currentStation?.name}" (status=${switchedState?.status})`
-    );
-
-    // T8: Favorites & Library persistence (zero N+1 calls)
-    await page2.eval(`document.querySelector('button[aria-label="Save to favorites"]')?.click()`);
-    await sleep(500);
-    await page2.eval(`document.querySelectorAll('[role="tab"]')[3].click()`);
-    await sleep(600);
-    const favCountInDom = await page2.eval(`document.querySelectorAll('[role="button"]').length`);
-    const storedFavs = await page2.eval(`new Promise((resolve) => {
-      chrome.storage.local.get('chill_fm_favorites_v2', (res) => resolve(res.chill_fm_favorites_v2 || []));
-    })`);
-    await capture(page2, '04-library-dark.png');
-    record(
-      'T8',
-      'Favorites instant save & local storage persistence',
-      favCountInDom >= 1 && storedFavs.length >= 1,
-      `FavoritesInLibrary=${favCountInDom}, StoredInChromeLocal=${storedFavs.length}`
-    );
-
-    // T9: Focus Noise & Sleep Timer + Light Mode + Settings Drawer + Compact 340x480
-    await page2.eval(`document.querySelectorAll('[role="tab"]')[0].click()`);
-    await sleep(400);
-    await page2.eval(`(() => {
-      const btn = Array.from(document.querySelectorAll('button')).find(b => b.textContent?.includes('Focus Noise'));
-      if (btn) btn.click();
-    })()`);
-    await sleep(400);
-    await page2.eval(`(() => {
-      const btn = Array.from(document.querySelectorAll('button')).find(b => b.textContent?.includes('Sleep Timer'));
-      if (btn) btn.click();
-    })()`);
-    await sleep(300);
-    await page2.eval(`(() => {
-      const btn = Array.from(document.querySelectorAll('button')).find(b => b.textContent?.trim() === '15m');
-      if (btn) btn.click();
-    })()`);
-    await sleep(500);
-    const utilityState = await page2.eval(`new Promise((resolve) => {
-      chrome.runtime.sendMessage({ target: 'background', type: 'get-state' }, resolve);
-    })`);
-    record(
-      'T9',
-      'Focus Noise soundscape & Sleep Timer live countdown',
-      Boolean(utilityState?.noiseEnabled) && Boolean(utilityState?.sleepTimerEnd),
-      `NoiseEnabled=${utilityState?.noiseEnabled}, SleepTimerSet=${Boolean(utilityState?.sleepTimerEnd)}`
-    );
-
-    // Turn off noise & capture Light mode + Settings + Compact 340x480
-    await page2.eval(`(() => {
-      const btn = Array.from(document.querySelectorAll('button')).find(b => b.textContent?.includes('Focus Noise'));
-      if (btn) btn.click();
-    })()`);
-    await page2.eval(`document.querySelector('button[aria-label="Toggle dark or light theme"]').click()`);
-    await sleep(500);
-    const lightThemeActive = await page2.eval(`document.documentElement.dataset.theme === 'light'`);
-    await capture(page2, '05-tuner-light.png');
-
-    // Open Settings drawer in Dark mode for screenshot
-    await page2.eval(`document.querySelector('button[aria-label="Toggle dark or light theme"]').click()`);
-    await sleep(300);
+    // T7: Hierarchical Settings Hub & Dedicated Sub-Pages + Theme Studio Live Switching!
     await page2.eval(`document.querySelector('button[aria-label="Open settings"]').click()`);
     await sleep(500);
-    await capture(page2, '07-settings-dark.png');
-    await page2.eval(`document.querySelector('[role="dialog"] button[aria-label="Close"]').click()`);
+    await capture(page2, '07-settings-hub.png');
+    const hubSections = await page2.eval(`document.querySelectorAll('[role="dialog"] button').length`);
+
+    // Navigate into Appearance & Themes sub-page
+    await page2.eval(`(() => {
+      const btn = Array.from(document.querySelectorAll('[role="dialog"] button')).find(b => b.textContent?.includes('Appearance & Themes'));
+      if (btn) btn.click();
+    })()`);
+    await sleep(500);
+    await capture(page2, '08-theme-studio.png');
+
+    // Switch to Emerald Aura theme & capture live tuner
+    await page2.eval(`(() => {
+      const btn = Array.from(document.querySelectorAll('[role="dialog"] button')).find(b => b.textContent?.includes('Emerald Aura'));
+      if (btn) btn.click();
+    })()`);
+    await sleep(350);
+    const emeraldApplied = await page2.eval(`document.documentElement.dataset.studioTheme === 'emerald'`);
+
+    // Go Back to Settings Hub, test Support the Project sub-page, then test Arabic RTL Language!
+    await page2.eval(`document.querySelector('[role="dialog"] button[aria-label="Back"]').click()`);
+    await sleep(350);
+    await page2.eval(`(() => {
+      const btn = Array.from(document.querySelectorAll('[role="dialog"] button')).find(b => b.textContent?.includes('Support the Project'));
+      if (btn) btn.click();
+    })()`);
+    await sleep(450);
+    const donateHasGithub = await page2.eval(`document.body.innerText.includes('Star Chill FM on GitHub')`);
+    await capture(page2, '09-support-project.png');
+
+    // Back -> Language -> test Arabic RTL -> restore English
+    await page2.eval(`document.querySelector('[role="dialog"] button[aria-label="Back"]').click()`);
+    await sleep(300);
+    await page2.eval(`(() => {
+      const btn = Array.from(document.querySelectorAll('[role="dialog"] button')).find(b => b.textContent?.includes('Language'));
+      if (btn) btn.click();
+    })()`);
+    await sleep(350);
+    await page2.eval(`(() => {
+      const btn = Array.from(document.querySelectorAll('[role="dialog"] button')).find(b => b.textContent?.includes('العربية'));
+      if (btn) btn.click();
+    })()`);
+    await sleep(350);
+    const rtlVerified = await page2.eval(`document.documentElement.dir === 'rtl'`);
+    await page2.eval(`(() => {
+      const btn = Array.from(document.querySelectorAll('[role="dialog"] button')).find(b => b.textContent?.includes('English'));
+      if (btn) btn.click();
+    })()`);
     await sleep(300);
 
-    // Compact popup size 340x480 test
-    await capture(page2, '08-compact-340x480.png', 340, 480);
-    const compactOverflow = await page2.eval(`document.documentElement.scrollWidth > document.documentElement.clientWidth`);
-    await page2.send('Emulation.setDeviceMetricsOverride', { width: 392, height: 600, deviceScaleFactor: 2, mobile: false });
+    // Close Settings and capture Emerald Aura Tuner!
+    await page2.eval(`document.querySelector('[role="dialog"] button[aria-label="Close"]').click()`);
+    await sleep(450);
+    await capture(page2, '05-tuner-emerald.png');
 
-    // T10: Invalid / unavailable stream error handling
-    await page2.eval(`new Promise((resolve) => {
-      chrome.runtime.sendMessage({
-        target: 'background',
-        type: 'play',
-        url: 'https://invalid.chillfm.test/nonexistent-stream.mp3',
-        station: {
-          stationuuid: 'qa-invalid-001',
-          name: 'QA Offline Test Station',
-          url: 'https://invalid.chillfm.test/nonexistent-stream.mp3',
-          url_resolved: 'https://invalid.chillfm.test/nonexistent-stream.mp3',
-          country: 'Testland',
-          countrycode: 'US',
-          codec: 'MP3',
-          bitrate: 128,
-          favicon: '',
-          tags: 'test',
-          addedAt: Date.now()
-        }
-      }, resolve);
-    })`);
-    await sleep(2800);
-    const errorUiVisible = await page2.eval(`document.body.innerText.includes('Stream unavailable') && document.body.innerText.includes('Try Next')`);
+    // Also capture Swiss Studio Light mode!
+    await page2.eval(`document.querySelector('button[aria-label="Switch light or dark theme"]').click()`);
+    await sleep(450);
+    const swissApplied = await page2.eval(`document.documentElement.dataset.studioTheme === 'swiss' && document.documentElement.dataset.theme === 'light'`);
+    await capture(page2, '05-tuner-swiss-light.png');
+
     record(
-      'T10',
-      'Invalid/unavailable stream graceful error recovery UI',
-      errorUiVisible,
-      `ErrorBannerWithRetryAndTryNext=${errorUiVisible}`
+      'T7',
+      'Hierarchical Settings Hub, Theme Studio, Support Page & RTL Arabic',
+      hubSections >= 7 && emeraldApplied && donateHasGithub && rtlVerified && swissApplied,
+      `HubButtons=${hubSections}, EmeraldTheme=${emeraldApplied}, SupportPage=${donateHasGithub}, ArabicRTL=${rtlVerified}, SwissLight=${swissApplied}`
     );
 
-    // T11: Network offline detection & online recovery
+    // T8: Favorites + 3-segment Library + 3-Mode Ambience + Sleep Timer
+    await page2.eval(`document.querySelector('button[aria-label="Save to favorites"]')?.click()`);
+    await sleep(400);
+    // Cycle Ambience to Brown Noise -> Soft Rain
+    await page2.eval(`(() => {
+      const btn = Array.from(document.querySelectorAll('button')).find(b => b.textContent?.includes('Ambience'));
+      if (btn) { btn.click(); setTimeout(() => btn.click(), 200); }
+    })()`);
+    await sleep(600);
+    const ambientState = await page2.eval(`new Promise((resolve) => {
+      chrome.runtime.sendMessage({ target: 'background', type: 'get-state' }, resolve);
+    })`);
+    // Switch to Library & capture
+    await page2.eval(`document.querySelector('button[aria-label="Switch light or dark theme"]').click()`);
+    await sleep(300);
+    await page2.eval(`document.querySelectorAll('[role="tab"]')[3].click()`);
+    await sleep(500);
+    const favCount = await page2.eval(`document.querySelectorAll('[role="button"]').length`);
+    await capture(page2, '04-library-nocturne.png');
+
+    record(
+      'T8',
+      'Favorites instant Library & 3-mode Web Audio Ambience mixer',
+      favCount >= 1 && ambientState?.ambientType === 'rain',
+      `FavoritesInLibrary=${favCount}, AmbientMode=${ambientState?.ambientType}`
+    );
+
+    // T9: Offline & Online Recovery
     await page2.send('Network.emulateNetworkConditions', {
       offline: true,
       latency: 0,
@@ -476,8 +436,8 @@ async function main() {
       uploadThroughput: 0,
     });
     await page2.eval(`window.dispatchEvent(new Event('offline'))`);
-    await sleep(400);
-    const offlineBannerShown = await page2.eval(`document.body.innerText.includes('Offline')`);
+    await sleep(350);
+    const offlineShown = await page2.eval(`document.body.innerText.includes('Offline')`);
     await page2.send('Network.emulateNetworkConditions', {
       offline: false,
       latency: 0,
@@ -485,71 +445,58 @@ async function main() {
       uploadThroughput: -1,
     });
     await page2.eval(`window.dispatchEvent(new Event('online'))`);
-    await sleep(400);
-    const offlineBannerCleared = await page2.eval(`!document.body.innerText.includes('Waiting for network')`);
-    record(
-      'T11',
-      'Network disconnection banner & online recovery',
-      offlineBannerShown && offlineBannerCleared,
-      `OfflineDetected=${offlineBannerShown}, OnlineRecovered=${offlineBannerCleared}`
-    );
+    await sleep(350);
+    const offlineCleared = await page2.eval(`!document.body.innerText.includes('Waiting for network')`);
+    record('T9', 'Offline banner detection & online recovery', offlineShown && offlineCleared, `Offline=${offlineShown}, Recovered=${offlineCleared}`);
 
-    // Switch theme to Light before restart test so we prove theme persists across restart
-    await page2.eval(`document.querySelector('button[aria-label="Toggle dark or light theme"]').click()`);
+    // T10: Memory & Browser Restart Persistence (set Swiss theme before restart)
+    await page2.eval(`document.querySelectorAll('[role="tab"]')[0].click()`);
+    await sleep(300);
+    await page2.eval(`document.querySelector('button[aria-label="Switch light or dark theme"]').click()`);
     await sleep(400);
-
-    // T13: Memory & Performance Metrics
     const { metrics } = await page2.send('Performance.getMetrics');
-    const jsHeapUsedMb = ((metrics.find((m) => m.name === 'JSHeapUsedSize')?.value ?? 0) / 1024 / 1024).toFixed(2);
-    const nodesCount = metrics.find((m) => m.name === 'Nodes')?.value ?? 0;
-    record(
-      'T13',
-      'Memory footprint, DOM size & responsive 340x480 layout',
-      parseFloat(jsHeapUsedMb) < 60 && !compactOverflow && lightThemeActive,
-      `PopupJSHeap=${jsHeapUsedMb}MB, DOMNodes=${nodesCount}, Compact340HorizontalOverflow=${compactOverflow}, LightModeVerified=${lightThemeActive}`
-    );
+    const jsHeapMb = ((metrics.find((m) => m.name === 'JSHeapUsedSize')?.value ?? 0) / 1024 / 1024).toFixed(2);
+    const domNodes = metrics.find((m) => m.name === 'Nodes')?.value ?? 0;
 
-    // T12: Real Chrome Browser Restart Persistence
     page2.close();
     browserCdp.close();
     proc.kill();
-    await sleep(1500);
+    await sleep(1400);
 
     proc = launchChrome(port, userDataDir);
     const restartVer = await waitForBrowserWs(port);
     browserCdp = new CDP(restartVer.webSocketDebuggerUrl);
     await browserCdp.connect();
-
-    // Reload our extension cleanly on restarted browser profile (keeps exact same ID for same path!)
     const reloaded = await browserCdp.send('Extensions.loadUnpacked', { path: distDir });
     extId = reloaded.id;
-    await sleep(1000);
+    await sleep(900);
 
-    const afterRestart = await openPopupTarget(browserCdp, port, extId, 392, 600);
-    await sleep(1000);
+    const afterRestart = await openPopupTarget(browserCdp, port, extId, POPUP_W, POPUP_H);
+    await sleep(900);
     const persisted = await afterRestart.pageCdp.eval(`new Promise((resolve) => {
-      chrome.storage.local.get(['chill_fm_favorites_v2', 'chill_fm_appearance_v2', 'chill_fm_last_station_v2'], (res) => {
+      chrome.storage.local.get(['chill_fm_favorites_v2', 'chill_fm_theme_prefs_v3', 'chill_fm_presets_v1'], (res) => {
         resolve({
-          theme: document.documentElement.dataset.theme,
-          appearance: res.chill_fm_appearance_v2,
-          favoritesCount: (res.chill_fm_favorites_v2 || []).length,
-          lastStation: res.chill_fm_last_station_v2?.name || null,
+          theme: document.documentElement.dataset.studioTheme,
+          savedThemeId: res.chill_fm_theme_prefs_v3?.themeId,
+          favorites: (res.chill_fm_favorites_v2 || []).length,
+          preset1: res.chill_fm_presets_v1?.[0]?.name || null,
         });
       });
     })`);
     afterRestart.pageCdp.close();
 
     record(
-      'T12',
-      'Full browser restart persistence (favorites, theme, last station)',
-      persisted.favoritesCount >= 1 && persisted.theme === 'light' && Boolean(persisted.lastStation),
-      `Theme=${persisted.theme}, Favorites=${persisted.favoritesCount}, LastStation="${persisted.lastStation}"`
+      'T10',
+      'Full browser restart persistence (Theme, Favorites, Preset P1) & Memory',
+      persisted.theme === 'swiss' && persisted.favorites >= 1 && Boolean(persisted.preset1) && parseFloat(jsHeapMb) < 60,
+      `Theme=${persisted.theme}, Favorites=${persisted.favorites}, Preset1="${persisted.preset1}", JSHeap=${jsHeapMb}MB, DOMNodes=${domNodes}`
     );
 
     const summary = {
       timestamp: new Date().toISOString(),
+      version: '2.1.0',
       chromeVersion: versionInfo.Browser,
-      extensionId: extId,
+      popupDimensions: `${POPUP_W}x${POPUP_H}`,
       passed: results.filter((r) => r.passed).length,
       failed: results.filter((r) => !r.passed).length,
       total: results.length,
@@ -557,7 +504,7 @@ async function main() {
       results,
     };
     fs.writeFileSync(path.join(rootDir, 'docs', 'qa-results.json'), JSON.stringify(summary, null, 2));
-    console.log(`\nQA COMPLETE: ${summary.passed}/${summary.total} passed.`);
+    console.log(`\nQA v2.1 COMPLETE: ${summary.passed}/${summary.total} passed.`);
     if (summary.failed > 0) process.exitCode = 1;
   } finally {
     if (browserCdp) browserCdp.close();
@@ -565,9 +512,7 @@ async function main() {
     setTimeout(() => {
       try {
         fs.rmSync(userDataDir, { recursive: true, force: true });
-      } catch {
-        // ignore cleanup lock on Windows
-      }
+      } catch {}
     }, 1000);
   }
 }

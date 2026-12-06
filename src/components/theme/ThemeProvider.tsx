@@ -1,78 +1,93 @@
-/* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
-import { applyThemeTokens, resolveAppearance } from '@/constants/themes';
+import { applyStudioTheme, DEFAULT_THEME_PREFS, STUDIO_THEMES } from '@/constants/themes';
 import { SettingsStorage } from '@/storage/chromeStorage';
-import type { AccentId, AppearanceMode } from '@/types';
+import type { StudioThemeId, ThemePreferences } from '@/types';
+
+/* eslint-disable react-refresh/only-export-components */
 
 interface ThemeContextValue {
-  appearance: AppearanceMode;
-  resolvedTheme: 'dark' | 'light';
-  accent: AccentId;
-  setAppearance: (mode: AppearanceMode) => Promise<void>;
-  toggleQuickTheme: () => Promise<void>;
-  setAccent: (accent: AccentId) => Promise<void>;
+  prefs: ThemePreferences;
+  resolvedMode: 'dark' | 'light';
+  setThemeId: (id: StudioThemeId) => Promise<void>;
+  setCustomAccent: (hex: string | null) => Promise<void>;
+  setGrainEnabled: (enabled: boolean) => Promise<void>;
+  setGlassEnabled: (enabled: boolean) => Promise<void>;
+  toggleQuickDarkLight: () => Promise<void>;
+  resetTheme: () => Promise<void>;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [appearance, setAppearanceState] = useState<AppearanceMode>('dark');
-  const [accent, setAccentState] = useState<AccentId>('amber');
-  const [resolvedTheme, setResolvedTheme] = useState<'dark' | 'light'>('dark');
+  const [prefs, setPrefs] = useState<ThemePreferences>(DEFAULT_THEME_PREFS);
 
   useEffect(() => {
-    Promise.all([SettingsStorage.getAppearance(), SettingsStorage.getAccent()]).then(
-      ([savedAppearance, savedAccent]) => {
-        setAppearanceState(savedAppearance);
-        setAccentState(savedAccent);
-        const resolved = resolveAppearance(savedAppearance);
-        setResolvedTheme(resolved);
-        applyThemeTokens(resolved, savedAccent);
-      }
-    );
+    SettingsStorage.getThemePrefs().then((saved) => {
+      setPrefs(saved);
+      applyStudioTheme(saved);
+    });
   }, []);
 
   useEffect(() => {
-    const resolved = resolveAppearance(appearance);
-    setResolvedTheme(resolved);
-    applyThemeTokens(resolved, accent);
+    applyStudioTheme(prefs);
+  }, [prefs]);
 
-    if (appearance !== 'system' || !window.matchMedia) return;
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const onChange = () => {
-      const next = mq.matches ? 'dark' : 'light';
-      setResolvedTheme(next);
-      applyThemeTokens(next, accent);
-    };
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, [appearance, accent]);
-
-  const setAppearance = useCallback(async (mode: AppearanceMode) => {
-    setAppearanceState(mode);
-    await SettingsStorage.setAppearance(mode);
+  const persist = useCallback(async (next: ThemePreferences) => {
+    setPrefs(next);
+    await SettingsStorage.setThemePrefs(next);
   }, []);
 
-  const toggleQuickTheme = useCallback(async () => {
-    const next: AppearanceMode = resolvedTheme === 'dark' ? 'light' : 'dark';
-    setAppearanceState(next);
-    await SettingsStorage.setAppearance(next);
-  }, [resolvedTheme]);
+  const setThemeId = useCallback(
+    async (themeId: StudioThemeId) => {
+      await persist({ ...prefs, themeId });
+    },
+    [prefs, persist]
+  );
 
-  const setAccent = useCallback(async (nextAccent: AccentId) => {
-    setAccentState(nextAccent);
-    await SettingsStorage.setAccent(nextAccent);
-  }, []);
+  const setCustomAccent = useCallback(
+    async (customAccent: string | null) => {
+      await persist({ ...prefs, customAccent });
+    },
+    [prefs, persist]
+  );
+
+  const setGrainEnabled = useCallback(
+    async (grainEnabled: boolean) => {
+      await persist({ ...prefs, grainEnabled });
+    },
+    [prefs, persist]
+  );
+
+  const setGlassEnabled = useCallback(
+    async (glassEnabled: boolean) => {
+      await persist({ ...prefs, glassEnabled });
+    },
+    [prefs, persist]
+  );
+
+  const toggleQuickDarkLight = useCallback(async () => {
+    const current = STUDIO_THEMES[prefs.themeId] ?? STUDIO_THEMES.nocturne;
+    const nextId: StudioThemeId = current.mode === 'dark' ? 'swiss' : 'nocturne';
+    await persist({ ...prefs, themeId: nextId });
+  }, [prefs, persist]);
+
+  const resetTheme = useCallback(async () => {
+    await persist(DEFAULT_THEME_PREFS);
+  }, [persist]);
+
+  const resolvedMode = (STUDIO_THEMES[prefs.themeId] ?? STUDIO_THEMES.nocturne).mode;
 
   return (
     <ThemeContext.Provider
       value={{
-        appearance,
-        resolvedTheme,
-        accent,
-        setAppearance,
-        toggleQuickTheme,
-        setAccent,
+        prefs,
+        resolvedMode,
+        setThemeId,
+        setCustomAccent,
+        setGrainEnabled,
+        setGlassEnabled,
+        toggleQuickDarkLight,
+        resetTheme,
       }}
     >
       {children}

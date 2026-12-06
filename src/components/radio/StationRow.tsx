@@ -48,11 +48,12 @@ export function StationRow({
       }}
       className={cn(
         'group flex items-center gap-3 rounded-2xl px-2.5 py-2 transition-all duration-150 cursor-pointer border',
-        isCurrent ? 'shadow-studio-sm' : 'border-transparent hover:border-[var(--chill-border)]'
+        isCurrent
+          ? 'glass-panel'
+          : 'border-transparent hover:bg-[var(--chill-surface)] hover:border-[var(--chill-border)]'
       )}
       style={{
-        backgroundColor: isCurrent ? 'var(--chill-surface)' : 'transparent',
-        borderColor: isCurrent ? 'var(--chill-accent-soft)' : undefined,
+        borderColor: isCurrent ? 'var(--chill-accent)' : undefined,
       }}
     >
       <StationArtwork
@@ -64,14 +65,12 @@ export function StationRow({
       />
 
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5">
-          <p
-            className="truncate text-[13px] font-semibold leading-tight"
-            style={{ color: isCurrent ? 'var(--chill-accent)' : 'var(--chill-text)' }}
-          >
-            {station.name}
-          </p>
-        </div>
+        <p
+          className="truncate text-[13px] font-bold leading-tight"
+          style={{ color: isCurrent ? 'var(--chill-accent)' : 'var(--chill-text)' }}
+        >
+          {station.name}
+        </p>
 
         <div
           className="mt-1 flex items-center gap-1.5 text-[11px] truncate"
@@ -83,7 +82,7 @@ export function StationRow({
           <span className="truncate">{station.country || 'International'}</span>
           {station.bitrate > 0 && (
             <span
-              className="shrink-0 rounded-md px-1.5 py-[1px] text-[10px] font-medium tabular-nums"
+              className="shrink-0 rounded-md px-1.5 py-[1px] text-[10px] font-semibold tabular-nums"
               style={{
                 backgroundColor: 'var(--chill-surface-soft)',
                 color: station.bitrate >= 128 ? 'var(--chill-live)' : 'var(--chill-text-muted)',
@@ -94,7 +93,7 @@ export function StationRow({
           )}
           {primaryTag && (
             <span
-              className="hidden sm:inline-block shrink-0 rounded-md px-1.5 py-[1px] text-[10px] capitalize truncate max-w-[74px]"
+              className="shrink-0 rounded-md px-1.5 py-[1px] text-[10px] capitalize truncate max-w-[78px]"
               style={{
                 backgroundColor: 'var(--chill-surface-soft)',
                 color: 'var(--chill-text-subtle)',
@@ -126,9 +125,7 @@ export function StationRow({
         <div
           className={cn(
             'flex h-8 w-8 items-center justify-center rounded-full transition-all',
-            isCurrent
-              ? 'opacity-100'
-              : 'opacity-0 group-hover:opacity-100'
+            isCurrent ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
           )}
           style={{
             backgroundColor: isCurrent ? 'var(--chill-accent-soft)' : 'var(--chill-surface-soft)',

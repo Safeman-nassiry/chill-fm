@@ -2,6 +2,18 @@
 
 All notable changes to **Chill FM** are documented in this file.
 
+## [2.1.0] — 2026-12-06
+
+### Added
+- **Atmospheric Precision Studio Redesign**: 6 full curated themes (`Nocturne Slate`, `Emerald Aura`, `Ultraviolet Glass`, `Warm Obsidian`, `Swiss Studio`, `Tactile Mist`) with analog film grain, frosted liquid glass panels, floating glass navigation dock, custom accent hex color picker, and live preview inside the Theme Studio.
+- **Zero-Scroll `440×600` Primary Player**: Engineered every vertical pixel inside Chrome's `600px` popup cap so the hero stage, interactive FM ruler, 5 presets, transport deck, volume slider, ambience mixer, sleep timer, and navigation dock are 100% visible on open with zero vertical scrolling.
+- **Interactive Draggable FM Precision Ruler**: 41 fine Swiss hairline ticks with a luminous vertical needle — drag or click along the scale to sweep across live stations.
+- **5 One-Tap Radio Presets (`P1–P5`)**: Pin favorite stations for instant one-click switching right from the main Tuner.
+- **3-Mode Web Audio Ambience Mixer**: Locally synthesized `Brown Noise`, `Soft Rain`, and `Warm Vinyl Crackle` with adjustable ambience volume.
+- **Custom Radio Stream URLs**: Add and play any direct MP3/AAC/OGG stream URL locally via Settings → Discovery & Custom Streams or the Library → Custom tab.
+- **Hierarchical Multi-Page Settings Hub**: Replaced flat scrolling settings with an organized 7-section hub (`Appearance & Themes`, `Language`, `Audio & Playback`, `Discovery & Custom Streams`, `Support & Feedback`, `Support the Project`, `About & Privacy`) with smooth sub-page transitions and RTL-aware Back navigation.
+- **Smart Auto-Skip Offline Streams & One-Click Copy Stream Link**.
+
 ## [2.0.0] — 2026-12-05
 
 ### Added

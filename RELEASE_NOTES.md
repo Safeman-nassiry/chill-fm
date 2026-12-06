@@ -1,18 +1,18 @@
-# Chill FM v2.0.0 — Global Radio Studio Release Notes
+# Chill FM v2.1.0 — Atmospheric Precision Studio Release Notes
 
-**Release Version:** `2.0.0`  
-**Release Date:** December 5, 2026  
+**Release Version:** `2.1.0`  
+**Release Date:** December 6, 2026  
 
-## Highlights
+## What's New in v2.1.0
 
-- **Brand-New Studio Interface**: Redesigned from the ground up with Studio Obsidian Dark mode, Warm Paper Light mode, System Auto detection, 5 studio accents, precision FM frequency scale, live acoustic waveform, and dynamic station artwork halos.
-- **New Acoustic Signal Crest Identity**: Original vector emblem and crisp multi-resolution icons engineered for both light and dark Chrome toolbars.
-- **Bulletproof Background Audio Engine**: Fixed non-CORS radio stream playback, added multi-mirror Radio Browser HTTPS failover (`de1`/`fi1`/`at1`/`nl1`), added OS/hardware Media Keys (`navigator.mediaSession`), automatic network recovery, and a live `LIVE` extension toolbar badge.
-- **Global Discovery, Instant Search & Library**: Browse 120+ countries, 12 curated moods/genres, Trending charts, Surprise Me discovery, HD `128k+` filtering, and zero-latency Favorites & Recently Played tabs.
-- **Focus Noise & Sleep Timer**: Built-in Web Audio brown-noise focus layer and 15–90 minute sleep timer with smooth volume fade-out.
-- **Chrome Web Store Hardening**: Narrowed host permissions exclusively to `https://*.api.radio-browser.info/*`, removed unnecessary `web_accessible_resources`, eliminated external font tracking, and verified 13/13 end-to-end scenarios in real Google Chrome 158.
+- **Zero-Scroll `440×600` Studio Layout**: Redesigned popup geometry so the station stage, draggable FM ruler, 5 quick preset slots, transport deck, master volume slider, ambience mixer, sleep timer, and floating frosted-glass navigation dock all appear simultaneously with **zero vertical scrolling**.
+- **6 Full Atmospheric Studio Themes + Live Theme Studio**: Switch between `Nocturne Slate`, `Emerald Aura`, `Ultraviolet Glass`, `Warm Obsidian`, `Swiss Studio`, and `Tactile Mist`, override with any custom accent color hex, and toggle Analog Film Grain or Frosted Liquid Glass with live preview.
+- **Hierarchical Multi-Page Settings Hub**: Clean 7-section hub with dedicated sub-pages and Back navigation (`Appearance & Themes`, `Language`, `Audio & Playback`, `Discovery & Custom Streams`, `Support & Feedback`, `Support the Project`, `About & Privacy`).
+- **Interactive Draggable FM Ruler & 5 One-Tap Presets (`P1–P5`)**: Sweep smoothly across stations directly on the Swiss precision ruler or pin daily stations to `P1–P5`.
+- **3-Mode Focus Soundscape Mixer**: Locally synthesized `Brown Noise`, `Soft Rain`, and `Warm Vinyl` audio layers via Web Audio API.
+- **Custom Stream URLs & Smart Auto-Skip**: Save custom MP3/AAC/OGG broadcast URLs and optionally auto-skip unreachable streams.
 
-## Chrome Web Store Package
-
-- **Upload File:** `chill-fm-v2.0.0-chrome-web-store.zip` (310.2 KB, Manifest V3, Chrome 116+)
-- **QA Verification:** 5/5 automated compliance tests & 13/13 live Chrome E2E tests passed (`docs/QA_REPORT.md`).
+## Verification
+- **Real Chrome 158 QA Suite:** 10/10 passed (`DocOverflowY=false`, `MainOverflowY=false`, `VolumeBottom=518px`, `NavBottom=590px`, `5.21 MB` JS Heap).
+- **Automated MV3 Compliance Tests:** 5/5 passed, ESLint 0 warnings, TypeScript 0 errors.
+- **Chrome Web Store Package:** `chill-fm-v2.1.0-chrome-web-store.zip`

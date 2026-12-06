@@ -9,7 +9,7 @@
 ### Stream 30,000+ live radio stations worldwide in a calm studio player — directly from your Chrome toolbar.
 
 [![Manifest V3](https://img.shields.io/badge/Chrome-Manifest%20V3-FF7A2F?style=flat-square&logo=googlechrome&logoColor=white)](public/manifest.json)
-[![Version](https://img.shields.io/badge/Version-2.0.0-2DD4BF?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-2.1.0-2DD4BF?style=flat-square)](CHANGELOG.md)
 [![CI](https://img.shields.io/github/actions/workflow/status/Safeman-nassiry/chill-fm/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/Safeman-nassiry/chill-fm/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-64748B?style=flat-square)](LICENSE)
 [![Privacy](https://img.shields.io/badge/Tracking-Zero-10B981?style=flat-square)](docs/PRIVACY_POLICY.md)
@@ -26,10 +26,11 @@
 
 Most browser radio extensions feel like cluttered legacy popups, stop playing when you close them, or demand broad permissions across every website you visit.
 
-**Chill FM v2.0** is engineered like a dedicated acoustic desktop instrument:
-- **Persistent Background Audio** powered by Chrome's MV3 **Offscreen Document API**, complete with a live `LIVE` toolbar badge and native **OS / hardware Media Keys** (`navigator.mediaSession`).
-- **Original Studio Design** featuring **Studio Obsidian Dark**, **Warm Paper Light**, and **System Auto** modes, plus **5 curated studio accent palettes** and dynamic ambient artwork halos.
-- **Zero Tracking & Minimal Permissions** — no accounts, no ads, no analytics, no `<all_urls>` host permissions, and zero external font requests.
+**Chill FM v2.1** is engineered like a dedicated acoustic desktop instrument:
+- **Zero-Scroll `440×600` Studio Layout** — Every primary control (interactive draggable FM ruler, 5 one-tap presets, transport deck, volume slider, ambience mixer, sleep timer, and floating glass navigation) is immediately visible on open with zero vertical scrolling.
+- **6 Full Atmospheric Studio Themes + Live Theme Studio** — Switch between *Nocturne Slate*, *Emerald Aura*, *Ultraviolet Glass*, *Warm Obsidian*, *Swiss Studio*, and *Tactile Mist*, customize any accent hex color, and toggle analog film grain or frosted glass depth.
+- **Persistent Background Audio** powered by Chrome's MV3 **Offscreen Document API**, complete with a `LIVE` toolbar badge, 3-mode Web Audio Ambience mixer (*Brown Noise*, *Soft Rain*, *Warm Vinyl*), and native **OS / hardware Media Keys** (`navigator.mediaSession`).
+- **Hierarchical Multi-Page Settings & Custom Streams** — Clean 7-section Settings Hub with dedicated sub-pages, custom MP3/AAC/OGG stream URL support, smart auto-skip, and **zero tracking**.
 
 ---
 
@@ -139,7 +140,7 @@ chill-fm/
 ## Installation
 
 ### Option 1: Install from Release Package (Unpacked)
-1. Download `chill-fm-v2.0.0-chrome-web-store.zip` from the [Releases](https://github.com/Safeman-nassiry/chill-fm/releases) page and unzip it.
+1. Download `chill-fm-v2.1.0-chrome-web-store.zip` from the [Releases](https://github.com/Safeman-nassiry/chill-fm/releases) page and unzip it.
 2. Open Chrome and navigate to `chrome://extensions/`.
 3. Enable **Developer mode** (top-right toggle).
 4. Click **Load unpacked** and select the unzipped folder.

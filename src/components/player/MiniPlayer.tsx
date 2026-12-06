@@ -27,14 +27,8 @@ export function MiniPlayer({
   const { t } = useI18n();
 
   return (
-    <div
-      className="mx-3 mb-2 shrink-0 rounded-2xl p-2 shadow-studio-sm border transition-all"
-      style={{
-        backgroundColor: 'var(--chill-surface)',
-        borderColor: 'var(--chill-border-strong)',
-      }}
-    >
-      <div className="flex items-center gap-2.5">
+    <div className="relative z-20 mx-4 mb-1.5 shrink-0">
+      <div className="glass-dock rounded-full px-2.5 py-1.5 flex items-center gap-2.5">
         <button
           type="button"
           onClick={onExpand}
@@ -46,6 +40,7 @@ export function MiniPlayer({
             favicon={station.favicon}
             size="xs"
             isPlaying={isPlaying && !isBuffering}
+            className="rounded-full"
           />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">
@@ -55,7 +50,7 @@ export function MiniPlayer({
                   style={{ backgroundColor: 'var(--chill-live)' }}
                 />
               )}
-              <p className="truncate text-xs font-semibold" style={{ color: 'var(--chill-text)' }}>
+              <p className="truncate text-xs font-bold" style={{ color: 'var(--chill-text)' }}>
                 {station.name}
               </p>
             </div>

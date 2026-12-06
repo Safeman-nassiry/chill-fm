@@ -55,7 +55,7 @@ async function updateActionBadge(isPlaying: boolean, stationName?: string): Prom
       await chrome.action.setTitle({ title: 'Chill FM — Global Internet Radio' });
     }
   } catch {
-    // Ignore badge update errors in restricted contexts
+    // Ignore badge update errors
   }
 }
 
@@ -75,6 +75,7 @@ async function getIdleFallbackState() {
     currentStation: lastStation,
     volume: typeof stored[STORAGE_KEYS.VOLUME] === 'number' ? stored[STORAGE_KEYS.VOLUME] : DEFAULT_VOLUME,
     isMuted: Boolean(stored[STORAGE_KEYS.MUTED]),
+    ambientType: 'off',
     noiseEnabled: false,
     noiseVolume:
       typeof stored[STORAGE_KEYS.NOISE_VOLUME] === 'number'
@@ -93,15 +94,13 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   const handleAsync = async () => {
     try {
       switch (message.type) {
-        case AUDIO_MESSAGE_TYPES.PING: {
+        case AUDIO_MESSAGE_TYPES.PING:
           sendResponse({ ok: true });
           break;
-        }
-        case AUDIO_MESSAGE_TYPES.STATE_UPDATE: {
+        case AUDIO_MESSAGE_TYPES.STATE_UPDATE:
           await updateActionBadge(Boolean(message.isPlaying), message.currentStation?.name);
           sendResponse({ ok: true });
           break;
-        }
         case AUDIO_MESSAGE_TYPES.PLAY: {
           const station = message.station as CompactStation | undefined;
           if (station) {
@@ -117,14 +116,13 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           sendResponse(resp);
           break;
         }
-        case AUDIO_MESSAGE_TYPES.PAUSE: {
+        case AUDIO_MESSAGE_TYPES.PAUSE:
           if (await hasOffscreenDocument()) {
             await sendToOffscreen({ type: AUDIO_MESSAGE_TYPES.PAUSE });
           }
           await updateActionBadge(false);
           sendResponse({ success: true });
           break;
-        }
         case AUDIO_MESSAGE_TYPES.RESUME: {
           const resp = await sendToOffscreen({
             type: AUDIO_MESSAGE_TYPES.RESUME,
@@ -134,42 +132,35 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           sendResponse(resp);
           break;
         }
-        case AUDIO_MESSAGE_TYPES.STOP: {
+        case AUDIO_MESSAGE_TYPES.STOP:
           if (await hasOffscreenDocument()) {
             await sendToOffscreen({ type: AUDIO_MESSAGE_TYPES.STOP });
           }
           await updateActionBadge(false);
           sendResponse({ success: true });
           break;
-        }
-        case AUDIO_MESSAGE_TYPES.VOLUME: {
+        case AUDIO_MESSAGE_TYPES.VOLUME:
           await chrome.storage.local.set({ [STORAGE_KEYS.VOLUME]: message.volume });
           if (await hasOffscreenDocument()) {
-            await sendToOffscreen({
-              type: AUDIO_MESSAGE_TYPES.VOLUME,
-              volume: message.volume,
-            });
+            await sendToOffscreen({ type: AUDIO_MESSAGE_TYPES.VOLUME, volume: message.volume });
           }
           sendResponse({ success: true });
           break;
-        }
-        case AUDIO_MESSAGE_TYPES.MUTE: {
+        case AUDIO_MESSAGE_TYPES.MUTE:
           await chrome.storage.local.set({ [STORAGE_KEYS.MUTED]: true });
           if (await hasOffscreenDocument()) {
             await sendToOffscreen({ type: AUDIO_MESSAGE_TYPES.MUTE });
           }
           sendResponse({ success: true });
           break;
-        }
-        case AUDIO_MESSAGE_TYPES.UNMUTE: {
+        case AUDIO_MESSAGE_TYPES.UNMUTE:
           await chrome.storage.local.set({ [STORAGE_KEYS.MUTED]: false });
           if (await hasOffscreenDocument()) {
             await sendToOffscreen({ type: AUDIO_MESSAGE_TYPES.UNMUTE });
           }
           sendResponse({ success: true });
           break;
-        }
-        case AUDIO_MESSAGE_TYPES.GET_STATE: {
+        case AUDIO_MESSAGE_TYPES.GET_STATE:
           if (await hasOffscreenDocument()) {
             const state = await chrome.runtime.sendMessage({
               target: 'offscreen',
@@ -177,38 +168,37 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
             });
             sendResponse(state);
           } else {
-            const idleState = await getIdleFallbackState();
-            sendResponse(idleState);
+            sendResponse(await getIdleFallbackState());
           }
           break;
-        }
-        case AUDIO_MESSAGE_TYPES.PLAY_NOISE: {
-          await sendToOffscreen({
-            type: AUDIO_MESSAGE_TYPES.PLAY_NOISE,
-            volume: message.volume,
-          });
+        case AUDIO_MESSAGE_TYPES.PLAY_NOISE:
+          await sendToOffscreen({ type: AUDIO_MESSAGE_TYPES.PLAY_NOISE, volume: message.volume });
           sendResponse({ success: true });
           break;
-        }
-        case AUDIO_MESSAGE_TYPES.STOP_NOISE: {
+        case AUDIO_MESSAGE_TYPES.STOP_NOISE:
           if (await hasOffscreenDocument()) {
             await sendToOffscreen({ type: AUDIO_MESSAGE_TYPES.STOP_NOISE });
           }
           sendResponse({ success: true });
           break;
-        }
-        case AUDIO_MESSAGE_TYPES.NOISE_VOLUME: {
-          await chrome.storage.local.set({ [STORAGE_KEYS.NOISE_VOLUME]: message.volume });
-          if (await hasOffscreenDocument()) {
+        case AUDIO_MESSAGE_TYPES.SET_AMBIENT:
+          if (message.mode !== 'off' || (await hasOffscreenDocument())) {
             await sendToOffscreen({
-              type: AUDIO_MESSAGE_TYPES.NOISE_VOLUME,
+              type: AUDIO_MESSAGE_TYPES.SET_AMBIENT,
+              mode: message.mode,
               volume: message.volume,
             });
           }
           sendResponse({ success: true });
           break;
-        }
-        case AUDIO_MESSAGE_TYPES.SET_SLEEP_TIMER: {
+        case AUDIO_MESSAGE_TYPES.NOISE_VOLUME:
+          await chrome.storage.local.set({ [STORAGE_KEYS.NOISE_VOLUME]: message.volume });
+          if (await hasOffscreenDocument()) {
+            await sendToOffscreen({ type: AUDIO_MESSAGE_TYPES.NOISE_VOLUME, volume: message.volume });
+          }
+          sendResponse({ success: true });
+          break;
+        case AUDIO_MESSAGE_TYPES.SET_SLEEP_TIMER:
           if (message.minutes !== null || (await hasOffscreenDocument())) {
             await sendToOffscreen({
               type: AUDIO_MESSAGE_TYPES.SET_SLEEP_TIMER,
@@ -217,7 +207,6 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           }
           sendResponse({ success: true });
           break;
-        }
         default:
           sendResponse({ error: `Unknown message type: ${String(message.type)}` });
       }

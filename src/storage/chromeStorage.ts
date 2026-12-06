@@ -5,15 +5,17 @@ import {
   DEFAULT_NOISE_VOLUME,
   MAX_FAVORITES,
   MAX_RECENT_STATIONS,
+  PRESET_SLOT_COUNT,
 } from '@/constants';
+import { DEFAULT_THEME_PREFS, STUDIO_THEMES } from '@/constants/themes';
 import type {
   Station,
   CompactStation,
   FavoriteStation,
   StationHealth,
   FailureReason,
-  AppearanceMode,
-  AccentId,
+  ThemePreferences,
+  UserPreferences,
 } from '@/types';
 import { toCompactStation } from '@/types';
 import type { LanguageCode } from '@/i18n/I18nProvider';
@@ -122,6 +124,64 @@ export class FavoritesStorage {
   }
 }
 
+export class PresetsStorage {
+  static async getAll(): Promise<(CompactStation | null)[]> {
+    const data = await LocalStorageAdapter.get<(CompactStation | null)[]>(STORAGE_KEYS.PRESETS);
+    const slots: (CompactStation | null)[] = Array(PRESET_SLOT_COUNT).fill(null);
+    if (Array.isArray(data)) {
+      for (let i = 0; i < PRESET_SLOT_COUNT; i++) {
+        slots[i] = data[i] ?? null;
+      }
+    }
+    return slots;
+  }
+
+  static async setSlot(index: number, station: CompactStation | null): Promise<(CompactStation | null)[]> {
+    const slots = await this.getAll();
+    if (index >= 0 && index < PRESET_SLOT_COUNT) {
+      slots[index] = station ? toCompactStation(station) : null;
+      await LocalStorageAdapter.set(STORAGE_KEYS.PRESETS, slots);
+    }
+    return slots;
+  }
+}
+
+export class CustomStationsStorage {
+  static async getAll(): Promise<CompactStation[]> {
+    const data = await LocalStorageAdapter.get<CompactStation[]>(STORAGE_KEYS.CUSTOM_STATIONS);
+    return Array.isArray(data) ? data : [];
+  }
+
+  static async add(input: { name: string; url: string; tags?: string; country?: string }): Promise<CompactStation[]> {
+    const existing = await this.getAll();
+    const cleanUrl = input.url.trim();
+    const station: CompactStation = {
+      stationuuid: `custom-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      name: input.name.trim(),
+      url: cleanUrl,
+      url_resolved: cleanUrl,
+      country: input.country?.trim() || 'Custom Stream',
+      countrycode: '',
+      codec: 'STREAM',
+      bitrate: 0,
+      favicon: '',
+      tags: input.tags?.trim() || 'custom',
+      isCustom: true,
+      addedAt: Date.now(),
+    };
+    const updated = [station, ...existing].slice(0, 50);
+    await LocalStorageAdapter.set(STORAGE_KEYS.CUSTOM_STATIONS, updated);
+    return updated;
+  }
+
+  static async remove(stationuuid: string): Promise<CompactStation[]> {
+    const existing = await this.getAll();
+    const updated = existing.filter((s) => s.stationuuid !== stationuuid);
+    await LocalStorageAdapter.set(STORAGE_KEYS.CUSTOM_STATIONS, updated);
+    return updated;
+  }
+}
+
 export class RecentStorage {
   static async getAll(): Promise<CompactStation[]> {
     const data = await LocalStorageAdapter.get<CompactStation[]>(STORAGE_KEYS.RECENT);
@@ -175,9 +235,12 @@ export class HealthStorage {
   }
 
   private static async saveMap(map: Map<string, StationHealth>): Promise<void> {
-    // Keep the most recently updated 500 records to bound storage cleanly
     const entries = Array.from(map.values())
-      .sort((a, b) => Math.max(b.lastSuccess ?? 0, b.lastFailure ?? 0) - Math.max(a.lastSuccess ?? 0, a.lastFailure ?? 0))
+      .sort(
+        (a, b) =>
+          Math.max(b.lastSuccess ?? 0, b.lastFailure ?? 0) -
+          Math.max(a.lastSuccess ?? 0, a.lastFailure ?? 0)
+      )
       .slice(0, 500);
     const record: Record<string, StationHealth> = {};
     entries.forEach((h) => {
@@ -297,6 +360,13 @@ export class HealthStorage {
   }
 }
 
+export const DEFAULT_USER_PREFS: UserPreferences = {
+  autoSkipBroken: true,
+  preferHd: false,
+  defaultSleepMinutes: null,
+  uiSounds: true,
+};
+
 export class SettingsStorage {
   static async getCountry(): Promise<string | null> {
     return LocalStorageAdapter.get<string>(STORAGE_KEYS.COUNTRY);
@@ -337,23 +407,35 @@ export class SettingsStorage {
     await LocalStorageAdapter.set(STORAGE_KEYS.NOISE_VOLUME, Math.max(0, Math.min(1, volume)));
   }
 
-  static async getAppearance(): Promise<AppearanceMode> {
-    const data = await LocalStorageAdapter.get<AppearanceMode>(STORAGE_KEYS.APPEARANCE);
-    return data === 'light' || data === 'dark' || data === 'system' ? data : 'dark';
+  static async getThemePrefs(): Promise<ThemePreferences> {
+    const saved = await LocalStorageAdapter.get<Partial<ThemePreferences>>(STORAGE_KEYS.THEME_PREFS);
+    if (!saved) return { ...DEFAULT_THEME_PREFS };
+    const validTheme = saved.themeId && saved.themeId in STUDIO_THEMES ? saved.themeId : DEFAULT_THEME_PREFS.themeId;
+    return {
+      themeId: validTheme,
+      customAccent: typeof saved.customAccent === 'string' ? saved.customAccent : null,
+      grainEnabled: typeof saved.grainEnabled === 'boolean' ? saved.grainEnabled : true,
+      glassEnabled: typeof saved.glassEnabled === 'boolean' ? saved.glassEnabled : true,
+    };
   }
 
-  static async setAppearance(mode: AppearanceMode): Promise<void> {
-    await LocalStorageAdapter.set(STORAGE_KEYS.APPEARANCE, mode);
+  static async setThemePrefs(prefs: ThemePreferences): Promise<void> {
+    await LocalStorageAdapter.set(STORAGE_KEYS.THEME_PREFS, prefs);
   }
 
-  static async getAccent(): Promise<AccentId> {
-    const data = await LocalStorageAdapter.get<AccentId>(STORAGE_KEYS.ACCENT);
-    const valid: AccentId[] = ['amber', 'teal', 'violet', 'rose', 'emerald'];
-    return data && valid.includes(data) ? data : 'amber';
+  static async getUserPrefs(): Promise<UserPreferences> {
+    const saved = await LocalStorageAdapter.get<Partial<UserPreferences>>(STORAGE_KEYS.USER_PREFS);
+    return {
+      autoSkipBroken: typeof saved?.autoSkipBroken === 'boolean' ? saved.autoSkipBroken : DEFAULT_USER_PREFS.autoSkipBroken,
+      preferHd: typeof saved?.preferHd === 'boolean' ? saved.preferHd : DEFAULT_USER_PREFS.preferHd,
+      defaultSleepMinutes:
+        typeof saved?.defaultSleepMinutes === 'number' ? saved.defaultSleepMinutes : null,
+      uiSounds: typeof saved?.uiSounds === 'boolean' ? saved.uiSounds : DEFAULT_USER_PREFS.uiSounds,
+    };
   }
 
-  static async setAccent(accent: AccentId): Promise<void> {
-    await LocalStorageAdapter.set(STORAGE_KEYS.ACCENT, accent);
+  static async setUserPrefs(prefs: UserPreferences): Promise<void> {
+    await LocalStorageAdapter.set(STORAGE_KEYS.USER_PREFS, prefs);
   }
 
   static async getLanguage(): Promise<LanguageCode> {
@@ -364,15 +446,6 @@ export class SettingsStorage {
 
   static async setLanguage(lang: LanguageCode): Promise<void> {
     await LocalStorageAdapter.set(STORAGE_KEYS.LANGUAGE, lang);
-  }
-
-  static async getUiSounds(): Promise<boolean> {
-    const data = await LocalStorageAdapter.get<boolean>(STORAGE_KEYS.UI_SOUNDS);
-    return data === null ? true : Boolean(data);
-  }
-
-  static async setUiSounds(enabled: boolean): Promise<void> {
-    await LocalStorageAdapter.set(STORAGE_KEYS.UI_SOUNDS, enabled);
   }
 
   static async getLastStation(): Promise<CompactStation | null> {

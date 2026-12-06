@@ -162,11 +162,11 @@ function buildSlideHtml({ badge, title, highlight, subtitle, bullets, imgMain, i
     background: #0B0E14;
   }
   .device.main {
-    width: 376px; height: 576px; position: relative; z-index: 3;
-    transform: translateX(${imgSecondary ? '-76px' : '0px'});
+    width: 396px; height: 540px; position: relative; z-index: 3;
+    transform: translateX(${imgSecondary ? '-82px' : '0px'});
   }
   .device.secondary {
-    width: 332px; height: 508px; position: absolute; right: 0; top: 96px; z-index: 2;
+    width: 350px; height: 478px; position: absolute; right: 0; top: 108px; z-index: 2;
     opacity: 0.96;
     box-shadow: 0 24px 64px rgba(0,0,0,0.6);
   }
@@ -220,42 +220,46 @@ async function main() {
     await cdp.send('Page.enable');
 
     const iconUri = toDataUri(path.join(rootDir, 'brand', 'icon-512.png'));
-    const shotTunerDark = toDataUri(path.join(rawDir, '01-tuner-dark-live.png'));
-    const shotDiscover = toDataUri(path.join(rawDir, '02-discover-dark.png'));
-    const shotSearch = toDataUri(path.join(rawDir, '03-search-dark.png'));
-    const shotLibrary = toDataUri(path.join(rawDir, '04-library-dark.png'));
-    const shotTunerLight = toDataUri(path.join(rawDir, '05-tuner-light.png'));
-    const shotCountry = toDataUri(path.join(rawDir, '06-country-modal.png'));
-    const shotSettings = toDataUri(path.join(rawDir, '07-settings-dark.png'));
+    const shotTunerDark = toDataUri(path.join(rawDir, '01-tuner-nocturne-live.png'));
+    const shotDiscover = toDataUri(path.join(rawDir, '02-discover-nocturne.png'));
+    const shotSearch = toDataUri(path.join(rawDir, '03-search-nocturne.png'));
+    const shotLibrary = toDataUri(path.join(rawDir, '04-library-nocturne.png'));
+    const shotTunerEmerald = toDataUri(path.join(rawDir, '05-tuner-emerald.png'));
+    const shotTunerLight = toDataUri(path.join(rawDir, '05-tuner-swiss-light.png'));
+    const shotCountry = toDataUri(path.join(rawDir, '06-country-swiss.png'));
+    const shotSettings = toDataUri(path.join(rawDir, '07-settings-hub.png'));
+    const shotThemeStudio = toDataUri(path.join(rawDir, '08-theme-studio.png'));
 
     const slides = [
       {
         file: '01-studio-tuner.png',
-        badge: 'Global Radio Studio',
+        badge: 'Atmospheric Precision Studio',
         title: 'Live World Radio,',
-        highlight: 'Beautifully Tuned.',
-        subtitle: 'Stream 30,000+ live stations worldwide in a calm studio player that keeps playing even after you close the popup.',
+        highlight: 'Zero Scroll.',
+        subtitle: 'Drag the Swiss precision FM ruler, pin 5 one-tap presets, mix Rain/Vinyl ambience, and enjoy uninterrupted background playback.',
         bullets: [
-          'Persistent background audio via Chrome Offscreen API',
-          'Precision FM frequency dial & live acoustic waveform',
-          'Built-in Focus Noise soundscape & Sleep Timer',
+          'Every control visible at once — zero scrolling needed',
+          'Interactive draggable FM ruler & 5 quick preset slots',
+          '3-mode Ambience mixer (Brown Noise, Rain, Warm Vinyl)',
         ],
         imgMain: shotTunerDark,
         imgSecondary: shotTunerLight,
+        accent: '#4DA3FF',
       },
       {
         file: '02-global-discovery.png',
-        badge: '120+ Countries',
+        badge: '120+ Countries & Moods',
         title: 'Discover Music',
         highlight: 'Across Every Border.',
-        subtitle: 'Jump instantly between Top Global, Trending, Lo-Fi, Jazz, Ambient, Classical, or browse stations by country.',
+        subtitle: 'Jump between Top Global, Trending, Lo-Fi, Jazz, Ambient, Classical, or browse 120+ countries with editorial clarity.',
         bullets: [
           'One-click Surprise Me global random station discovery',
-          'Curated mood & genre filters for work and relaxation',
-          'Fast multi-mirror Radio Browser directory integration',
+          'Editorial country directory with live station counts',
+          'Add your own custom MP3/AAC/OGG stream URLs',
         ],
         imgMain: shotDiscover,
         imgSecondary: shotCountry,
+        accent: '#3CE0B2',
       },
       {
         file: '03-instant-search.png',
@@ -264,40 +268,43 @@ async function main() {
         highlight: 'In Milliseconds.',
         subtitle: 'Search over 30,000 community-verified broadcasts by name, country, or genre—with instant HD 128k+ filtering.',
         bullets: [
-          'Debounced instant search with recent search memory',
+          'Debounced instant search with recent search history',
           'One-tap HD 128k+ high-bitrate stream filter',
-          'Smart health scoring automatically avoids dead streams',
+          'Smart auto-skip & health scoring avoids dead streams',
         ],
         imgMain: shotSearch,
-        imgSecondary: shotDiscover,
+        imgSecondary: shotTunerEmerald,
+        accent: '#3CE0B2',
       },
       {
         file: '04-library-and-miniplayer.png',
         badge: 'Instant Library',
-        title: 'Favorites & History,',
-        highlight: 'Always Ready.',
-        subtitle: 'Save favorite stations locally with zero latency and control playback seamlessly from the persistent mini-player.',
+        title: 'Favorites, Recents',
+        highlight: '& Custom URLs.',
+        subtitle: 'Save favorite stations locally with zero latency and control playback seamlessly from the floating frosted-glass mini-player.',
         bullets: [
-          'Zero-latency Favorites & Recently Played tabs',
-          'OS & browser hardware Media Keys support',
+          '3-segment Library: Favorites, Recent & Custom Streams',
+          'Persistent background audio + OS hardware Media Keys',
           'Subtle LIVE toolbar badge while listening in background',
         ],
         imgMain: shotLibrary,
         imgSecondary: shotTunerDark,
+        accent: '#4DA3FF',
       },
       {
         file: '05-themes-and-privacy.png',
-        badge: 'Private By Design',
-        title: 'Your Studio.',
+        badge: 'Theme Studio & Privacy',
+        title: '6 Studio Themes.',
         highlight: 'Zero Tracking.',
-        subtitle: 'Switch between Dark, Light, or System themes with 5 studio accents and 5 languages—without accounts or telemetry.',
+        subtitle: 'Personalize with 6 atmospheric themes, custom accent hex picker, film grain, frosted glass, and hierarchical settings.',
         bullets: [
-          'Dark, Light & System themes + 5 curated studio accents',
-          'English, Arabic (RTL), French, Spanish & German UI',
+          '6 full atmospheric themes + live preview & custom color',
+          'Clean hierarchical Settings Hub in 5 languages (RTL Arabic)',
           'Minimal permissions — zero ads, zero analytics, 100% local',
         ],
-        imgMain: shotSettings,
-        imgSecondary: shotTunerLight,
+        imgMain: shotThemeStudio,
+        imgSecondary: shotSettings,
+        accent: '#9D86FF',
       },
     ];
 
@@ -426,7 +433,7 @@ async function main() {
     </div>
   </div>
   <div class="gallery">
-    <div class="shot"><img src="${shotDiscover}" /></div>
+    <div class="shot"><img src="${shotTunerEmerald}" /></div>
     <div class="shot center"><img src="${shotTunerDark}" /></div>
     <div class="shot"><img src="${shotTunerLight}" /></div>
   </div>

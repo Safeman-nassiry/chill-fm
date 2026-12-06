@@ -1,5 +1,5 @@
 import { AUDIO_MESSAGE_TYPES, DEFAULT_VOLUME, DEFAULT_NOISE_VOLUME } from '@/constants';
-import type { AudioEngineState, CompactStation } from '@/types';
+import type { AmbientSoundType, AudioEngineState, CompactStation } from '@/types';
 
 function isExtensionContext(): boolean {
   return typeof chrome !== 'undefined' && Boolean(chrome.runtime?.sendMessage);
@@ -13,6 +13,7 @@ const DEFAULT_STATE: AudioEngineState = {
   currentStation: null,
   volume: DEFAULT_VOLUME,
   isMuted: false,
+  ambientType: 'off',
   noiseEnabled: false,
   noiseVolume: DEFAULT_NOISE_VOLUME,
   sleepTimerEnd: null,
@@ -24,8 +25,6 @@ class AudioService {
   private errorListeners: Set<(error: string, stationuuid?: string | null) => void> = new Set();
   private mediaNavListeners: Set<(dir: 'next' | 'prev') => void> = new Set();
   private listenerRegistered = false;
-
-  // Fallback audio element for local Vite browser preview outside Chrome extension runtime
   private fallbackAudio: HTMLAudioElement | null = null;
   private fallbackState: AudioEngineState = { ...DEFAULT_STATE };
 
@@ -130,6 +129,12 @@ class AudioService {
         this.fallbackState = { ...this.fallbackState, isMuted: false };
         this.emitState(this.fallbackState);
         return { success: true };
+      case AUDIO_MESSAGE_TYPES.SET_AMBIENT: {
+        const mode = (payload?.mode as AmbientSoundType) ?? 'off';
+        this.fallbackState = { ...this.fallbackState, ambientType: mode, noiseEnabled: mode !== 'off' };
+        this.emitState(this.fallbackState);
+        return { success: true };
+      }
       case AUDIO_MESSAGE_TYPES.GET_STATE:
         return this.fallbackState as unknown as Record<string, unknown>;
       default:
@@ -141,12 +146,7 @@ class AudioService {
     this.listeners.forEach((cb) => cb(state));
   }
 
-  async play(
-    url: string,
-    station: CompactStation,
-    volume?: number,
-    isMuted?: boolean
-  ): Promise<void> {
+  async play(url: string, station: CompactStation, volume?: number, isMuted?: boolean): Promise<void> {
     await this.sendMessage(AUDIO_MESSAGE_TYPES.PLAY, { url, station, volume, isMuted });
   }
 
@@ -174,12 +174,8 @@ class AudioService {
     await this.sendMessage(AUDIO_MESSAGE_TYPES.UNMUTE);
   }
 
-  async playNoise(volume?: number): Promise<void> {
-    await this.sendMessage(AUDIO_MESSAGE_TYPES.PLAY_NOISE, { volume });
-  }
-
-  async stopNoise(): Promise<void> {
-    await this.sendMessage(AUDIO_MESSAGE_TYPES.STOP_NOISE);
+  async setAmbient(mode: AmbientSoundType, volume?: number): Promise<void> {
+    await this.sendMessage(AUDIO_MESSAGE_TYPES.SET_AMBIENT, { mode, volume });
   }
 
   async setNoiseVolume(volume: number): Promise<void> {
@@ -201,6 +197,7 @@ class AudioService {
         currentStation: (response.currentStation as CompactStation) ?? null,
         volume: typeof response.volume === 'number' ? response.volume : DEFAULT_VOLUME,
         isMuted: Boolean(response.isMuted),
+        ambientType: (response.ambientType as AmbientSoundType) ?? (response.noiseEnabled ? 'brown' : 'off'),
         noiseEnabled: Boolean(response.noiseEnabled),
         noiseVolume:
           typeof response.noiseVolume === 'number' ? response.noiseVolume : DEFAULT_NOISE_VOLUME,
